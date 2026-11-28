@@ -4,7 +4,7 @@
 
 ![WordPress](https://img.shields.io/badge/WordPress-6.0%2B-blue?logo=wordpress)
 ![PHP](https://img.shields.io/badge/PHP-8.1%2B-777BB4?logo=php)
-![Version](https://img.shields.io/badge/Version-2.4.0-9A3412)
+![Version](https://img.shields.io/badge/Version-2.5.0-9A3412)
 ![License](https://img.shields.io/badge/License-GPL--2.0--or--later-green)
 
 [Documentation](https://github.com/Pispros/naano-wp-ai-website-builder) · [Download latest release](https://github.com/Pispros/naano-wp-ai-website-builder/releases) · [Changelog](CHANGELOG.md)
@@ -44,6 +44,7 @@
 - 🖱️ **Click-to-edit** — click any element to open the floating Element Editor
 - ♻ **Recycle button** (2.3.1+) — swap any element for a Text or Image widget
 - ⧉ **Duplicate button** (2.4.0+) — clone any hovered element right after itself
+- 🧭 **Navigator panel** (2.5.0+) — Elementor-style hierarchy with drag-and-drop for sections and internal elements
 - 🟢 **JS tab on buttons** (2.3.2+) — attach click handlers directly from the panel
 - 🎨 **Style/Spacing/Classes/Link tabs** — full editing controls
 - 💅 **Global CSS** — page-level CSS that survives regenerations
@@ -141,10 +142,11 @@ After updating, **hard-reload** the builder page (`Cmd/Ctrl + Shift + R`) to fet
 6. Go to **Naano AI Builder → AI Pages** → **Create New Page with AI**
 7. Enter page name/description, select sections, click **Generate Full Website**
 8. Click any element in the preview to open the **Element Editor**
-9. Hover elements to see the **♻ recycle button** (2.3.1+)
-10. Use **Global CSS** textarea for page-wide styles
-11. Click **Save changes** to persist edits (draft)
-12. Click **Publish** to deploy
+9. Hover elements to see the **♻ recycle** and **⧉ duplicate** buttons
+10. Open the **Navigator** to view the page hierarchy and drag rows to reorder sections or internal elements
+11. Use **Global CSS** textarea for page-wide styles
+12. Click **Save changes** to persist edits (draft)
+13. Click **Publish** to deploy
 
 ### Server prerequisite for AI generation
 

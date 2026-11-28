@@ -1637,3 +1637,27 @@ msgstr "⚠ Erreur de syntaxe JavaScript — enregistré, mais le bouton ne fonc
 msgid "⚠ Maintenance mode is ACTIVE."
 msgstr "⚠ Le mode maintenance est ACTIF."
 
+
+#: templates/frontend-builder.php:1227 templates/frontend-builder.php:1234
+msgid "Navigator"
+msgstr "Navigateur"
+
+#: includes/class-admin-page.php:1506
+msgid "Section"
+msgstr "Section"
+
+#: includes/class-admin-page.php:1510
+msgid "Custom HTML"
+msgstr "HTML personnalisé"
+
+#: templates/frontend-builder.php:1250
+msgid "No sections to display yet."
+msgstr "Aucune section à afficher pour le moment."
+
+#: templates/frontend-builder.php:1239
+msgid "Close navigator"
+msgstr "Fermer le navigateur"
+
+#: templates/frontend-builder.php:1259
+msgid "Drag rows to reorder. Click a row to select it."
+msgstr "Glissez les lignes pour réorganiser. Cliquez sur une ligne pour la sélectionner."

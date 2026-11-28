@@ -1,6 +1,6 @@
 # Naano AI Website Builder Plugin Architecture
 
-> **Version**: 2.3.6  
+> **Version**: 2.5.0
 > **License**: GPL-2.0-or-later  
 > **Author**: Naano
 
@@ -224,9 +224,12 @@
 | `naano-apply-element-link` |  |
 | `naano-apply-element-image` |  |
 | `naano-apply-element-js` (2.3.2) |  |
-| `naano-delete-element` |  |
-| `naano-replace-element-with-widget` (2.3.1) |  |
+| `naano-delete-element` | `naano-navigator-tree` (2.5.0) |
+| `naano-replace-element-with-widget` (2.3.1) | `naano-helper-ready` (2.5.0) |
 | `naano-deselect-element` |  |
+| `naano-navigator-request` (2.5.0) |  |
+| `naano-navigator-select` (2.5.0) |  |
+| `naano-navigator-move` (2.5.0) |  |
 
 ---
 
@@ -656,6 +659,6 @@ Pull requests are welcome. Please open an issue first for major changes.
 
 ---
 
-**Version**: 2.3.6  
+**Version**: 2.5.0
 **License**: GPL-2.0-or-later  
 **Documentation**: https://github.com/Pispros/naano-wp-ai-website-builder

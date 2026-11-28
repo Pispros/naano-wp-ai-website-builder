@@ -2715,3 +2715,282 @@ overlapping it. */ @media (max-width: 900px) {
     color: #6b7280;
     line-height: 1.4;
 }
+
+/* =============================================================================
+   NAVIGATOR PANEL
+   Elementor-style element hierarchy: every section, expandable to its
+   internal elements, with drag-and-drop reordering for both levels.
+   ============================================================================= */
+
+.naano-tb-btn--active {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: #f59e0b;
+    color: #fbbf24;
+}
+
+.naano-tb-btn--active:hover {
+    background: rgba(245, 158, 11, 0.28);
+    border-color: #fbbf24;
+    color: #fde68a;
+}
+
+.naano-navigator-panel.naano-esp--floating {
+    position: fixed;
+    top: 76px;
+    /* Sit just left of the 340px Element Editor slot so both panels
+       remain usable side by side. The drag handler can still move it. */
+    right: 372px;
+    width: 300px;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 100px);
+    /* Below the Element Editor (100050) and custom-HTML editor (100051):
+       if the user drags the Navigator over them, the editor wins. */
+    z-index: 100049;
+    background: #1f2124;
+    color: #e5e7eb;
+    border: 1px solid #3a3d42;
+    border-radius: 10px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-family:
+        -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    animation: naano-esp-slide-in 0.18s ease-out;
+}
+
+.naano-navigator-panel__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 10px 9px 12px;
+    border-bottom: 1px solid #3a3d42;
+    background: #26292d;
+}
+
+.naano-navigator-panel__header::before {
+    color: #6b7280;
+}
+
+.naano-navigator-panel__header .naano-esp__header-info {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    flex: 1;
+}
+
+.naano-navigator-panel__icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: #9ca3af;
+}
+
+.naano-navigator-panel__title {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: #f3f4f6;
+}
+
+.naano-navigator-panel__close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: #9ca3af;
+    cursor: pointer;
+}
+
+.naano-navigator-panel__close:hover {
+    background: #363a3f;
+    color: #f3f4f6;
+}
+
+.naano-navigator-panel__close .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.naano-navigator-panel__body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 4px 0;
+    min-height: 80px;
+}
+
+.naano-navigator-panel__footer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-top: 1px solid #3a3d42;
+    background: #26292d;
+    color: #9ca3af;
+    font-size: 11px;
+    line-height: 1.3;
+}
+
+.naano-navigator-panel__footer .dashicons {
+    font-size: 13px;
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+}
+
+.naano-navigator-tree,
+.naano-navigator-tree ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.naano-navigator-tree {
+    user-select: none;
+}
+
+.naano-nav__row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 31px;
+    padding: 5px 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.04);
+    cursor: grab;
+    color: #d1d5db;
+}
+
+.naano-nav__row:hover {
+    background: #2f3337;
+}
+
+.naano-nav__row:active {
+    cursor: grabbing;
+}
+
+.naano-nav__row--section {
+    background: #26292d;
+}
+
+.naano-nav__row--section:hover {
+    background: #31353a;
+}
+
+.naano-nav__row--selected {
+    background: #3a3f45;
+    box-shadow: inset 3px 0 0 #f59e0b;
+}
+
+.naano-nav__row--dragging {
+    opacity: 0.4;
+}
+
+.naano-nav__row--drop-before {
+    box-shadow: inset 0 2px 0 #f59e0b;
+}
+
+.naano-nav__row--drop-after {
+    box-shadow: inset 0 -2px 0 #f59e0b;
+}
+
+.naano-nav__row--drop-inside {
+    background: rgba(245, 158, 11, 0.16);
+    box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.7);
+}
+
+.naano-nav__toggle {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: #9ca3af;
+    font-size: 10px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.naano-nav__toggle:hover {
+    color: #f3f4f6;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.naano-nav__toggle--empty {
+    color: #4b5563;
+    cursor: default;
+    pointer-events: none;
+}
+
+.naano-nav__tag {
+    flex-shrink: 0;
+    padding: 1px 5px;
+    border: 1px solid rgba(245, 158, 11, 0.25);
+    border-radius: 3px;
+    background: rgba(245, 158, 11, 0.1);
+    color: #fbbf24;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    line-height: 1.4;
+    text-transform: lowercase;
+}
+
+.naano-nav__label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: #d1d5db;
+    font-size: 12px;
+    line-height: 1.3;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.naano-nav__row--section .naano-nav__label {
+    color: #f3f4f6;
+    font-weight: 600;
+}
+
+.naano-nav__badge {
+    flex-shrink: 0;
+    margin-left: auto;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: rgba(148, 163, 184, 0.15);
+    color: #94a3b8;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+.naano-navigator-empty {
+    margin: 0;
+    padding: 24px 14px;
+    color: #9ca3af;
+    font-size: 12px;
+    text-align: center;
+}
+
+@media (max-width: 900px) {
+    .naano-navigator-panel.naano-esp--floating {
+        top: 70px;
+        right: 8px;
+        max-width: calc(100vw - 16px);
+        max-height: calc(100vh - 86px);
+    }
+}

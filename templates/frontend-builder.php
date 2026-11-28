@@ -132,6 +132,14 @@ $naano_translations = $naano_translations ?? [];
 		</div>
 
 		<div class="naano-vb__toolbar-right">
+			<button type="button" class="naano-tb-btn" id="naano-navigator-btn"
+					title="<?php esc_attr_e("Navigator", "naano-ai-website-builder"); ?>">
+				<span class="dashicons dashicons-list-view"></span>
+				<span class="naano-tb-btn__label"><?php esc_html_e(
+         "Navigator",
+         "naano-ai-website-builder",
+     ); ?></span>
+			</button>
 			<button type="button" class="naano-tb-btn" id="naano-preview-btn"
 					title="<?php esc_attr_e("Preview", "naano-ai-website-builder"); ?>">
 				<span class="dashicons dashicons-visibility"></span>
@@ -1206,6 +1214,54 @@ $naano_translations = $naano_translations ?? [];
 			</button>
 		</div>
 	</div><!-- #naano-custom-html-editor-panel -->
+
+	<!-- ===================================================================
+	     NAVIGATOR PANEL (Elementor-style element hierarchy)
+
+	     Floating dark panel listing every section and, on expansion, its
+	     internal elements. Rows are draggable to reorder sections and
+	     the elements inside them. The tree is provided by the preview
+	     iframe via postMessage (the iframe is sandboxed, so the parent
+	     cannot read its DOM directly).
+	     =================================================================== -->
+	<div id="naano-navigator-panel" class="naano-navigator-panel naano-esp--floating" style="display:none;" role="dialog" aria-label="<?php esc_attr_e(
+     "Navigator",
+     "naano-ai-website-builder",
+ ); ?>">
+		<div class="naano-esp__header naano-navigator-panel__header">
+			<div class="naano-esp__header-info">
+				<span class="dashicons dashicons-list-view naano-navigator-panel__icon"></span>
+				<span class="naano-navigator-panel__title"><?php esc_html_e(
+        "Navigator",
+        "naano-ai-website-builder",
+    ); ?></span>
+			</div>
+			<button type="button" class="naano-navigator-panel__close" id="naano-navigator-close"
+					title="<?php esc_attr_e("Close (Esc)", "naano-ai-website-builder"); ?>"
+					aria-label="<?php esc_attr_e(
+         "Close navigator",
+         "naano-ai-website-builder",
+     ); ?>">
+				<span class="dashicons dashicons-no-alt"></span>
+			</button>
+		</div>
+		<div class="naano-navigator-panel__body">
+			<ul class="naano-navigator-tree" id="naano-navigator-tree"></ul>
+			<p class="naano-navigator-empty" id="naano-navigator-empty">
+				<?php esc_html_e(
+        "No sections to display yet.",
+        "naano-ai-website-builder",
+    ); ?>
+			</p>
+		</div>
+		<div class="naano-navigator-panel__footer">
+			<span class="dashicons dashicons-move"></span>
+			<?php esc_html_e(
+       "Drag rows to reorder. Click a row to select it.",
+       "naano-ai-website-builder",
+   ); ?>
+		</div>
+	</div><!-- #naano-navigator-panel -->
 
 </div><!-- .naano-vb -->
 

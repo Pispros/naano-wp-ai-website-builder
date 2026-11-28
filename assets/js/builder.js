@@ -70,6 +70,21 @@
     /** @type {string} Last-saved value of the global CSS so we can detect dirty state. */
     _lastSavedGlobalCss: "",
 
+    /** @type {Array|null} Navigator tree snapshot posted by the preview iframe. */
+    _navigatorTree: null,
+
+    /** @type {boolean} Whether the Navigator panel is currently open. */
+    _navigatorOpen: false,
+
+    /** @type {Object<string,boolean>} Expanded navigator rows, keyed "sectionId|elId". */
+    _navigatorExpanded: {},
+
+    /** @type {Object|null} Active navigator drag payload (row being dragged). */
+    _navDrag: null,
+
+    /** @type {number|null} Debounce timer for navigator tree refreshes. */
+    _navTreeTimer: null,
+
     /** @type {Array} Currently-known list of failed section descriptors (from server). */
     _failedSections: [],
 
@@ -179,6 +194,7 @@
       NaanoBuilder._bindRedirectsPanel();
       NaanoBuilder._bindElementInspector();
       NaanoBuilder._bindIframeMessages();
+      NaanoBuilder._bindNavigator();
       NaanoBuilder._bindLangSwitcher();
       NaanoBuilder._bindFloatingPanelDrag();
 
@@ -2650,6 +2666,25 @@
           }
         }
 
+        // Navigator tree snapshot from the iframe. Re-render the panel
+        // only when it is open so we don't pay for DOM work in the
+        // background.
+        if (msg.type === "naano-navigator-tree") {
+          NaanoBuilder._navigatorTree = msg.sections || [];
+          // Never replace the rows under the user's cursor mid-drag.
+          if (NaanoBuilder._navigatorOpen && !NaanoBuilder._navDrag) {
+            NaanoBuilder._renderNavigator();
+          }
+        }
+
+        // The iframe helper finished booting. If the Navigator is open
+        // (or was open across a srcdoc rebuild), ask for a fresh tree.
+        if (msg.type === "naano-helper-ready") {
+          if (NaanoBuilder._navigatorOpen) {
+            NaanoBuilder._requestNavigatorTree();
+          }
+        }
+
         if (msg.type === "naano-element-html-updated") {
           // Mirror the new HTML into sectionsData and mark the section as
           // dirty so the toolbar's "Save changes" button appears.
@@ -2658,6 +2693,11 @@
             NaanoBuilder.sectionsData[idx].html = msg.html;
           }
           NaanoBuilder._markUnsaved(msg.sectionId);
+          // Text/class/style edits change the labels shown in the
+          // Navigator. Refresh its snapshot lazily.
+          if (NaanoBuilder._navigatorOpen) {
+            NaanoBuilder._requestNavigatorTreeSoon();
+          }
         }
       });
     },
@@ -2792,7 +2832,7 @@
         // corner of the element so it doesn't visually fight with the
         // section's "+" anchor at the top-center edge.
         '+".naano-el-recycle-btn{position:fixed;width:28px;height:28px;border-radius:50%;background:#f59e0b;color:#fff;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.3);cursor:pointer;font:600 14px/1 system-ui,-apple-system,sans-serif;display:none;align-items:center;justify-content:center;z-index:2147483645;transform:translate(-50%,-50%);padding:0;user-select:none;pointer-events:auto;transition:background 0.12s,transform 0.12s;}"',
-        '+".naano-el-recycle-btn:hover{background:#d97706;transform:translate(-50%,-50%) scale(1.12);}";',
+        '+".naano-el-recycle-btn:hover{background:#d97706;transform:translate(-50%,-50%) scale(1.12);}"',
         // Floating "⧉" duplicate button, rendered immediately to the right
         // of the recycle button. Duplicating inserts a copy of the hovered
         // element right after it in the DOM (sequential next sibling).
@@ -2954,6 +2994,90 @@
         "  return null;",
         "}",
 
+        // ── Navigator helpers ──────────────────────────────────────────
+        // The parent cannot read this sandboxed iframe's DOM, so it asks
+        // for a serialisable tree snapshot via postMessage. Every node
+        // carries its stable data-naano-el id (assigned lazily here and
+        // stripped again by postSectionHtml, so it never reaches the DB).
+        "var NAV_SKIP_TAGS={script:1,style:1,link:1,meta:1,noscript:1,template:1,base:1,title:1,br:1,wbr:1,source:1,track:1,param:1,col:1,area:1};",
+        "var NAV_CONTAINERS={DIV:1,SECTION:1,HEADER:1,FOOTER:1,MAIN:1,ARTICLE:1,ASIDE:1,NAV:1,UL:1,OL:1,LI:1,FORM:1,FIGURE:1,FIGCAPTION:1,BLOCKQUOTE:1,TABLE:1,TBODY:1,THEAD:1,TFOOT:1,TR:1,TD:1,TH:1,DETAILS:1,PICTURE:1,VIDEO:1,AUDIO:1};",
+        "function navCanContain(tag){return !!NAV_CONTAINERS[tag.toUpperCase()];}",
+        "function navLabel(el){",
+        "  var tag=el.tagName.toLowerCase();",
+        "  var cls='';",
+        '  if(typeof el.className==="string"){',
+        "    var parts=el.className.trim().split(/\\s+/).filter(function(c){",
+        "      return c&&c.indexOf('naano-')!==0;",
+        "    });",
+        "    if(parts.length)cls='.'+parts.slice(0,2).join('.');",
+        "  }",
+        "  var own='';",
+        "  for(var i=0;i<el.childNodes.length;i++){",
+        "    var n=el.childNodes[i];",
+        "    if(n.nodeType===3)own+=n.nodeValue;",
+        "  }",
+        // Leaf elements often wrap their text in nested inline tags;
+        // use the full text there so labels stay meaningful.
+        "  if(!el.children.length)own=el.textContent||own;",
+        "  own=own.replace(/\\s+/g,' ').trim();",
+        "  var label=cls;",
+        "  if(own)label+=(label?' \\u00b7 ':'')+(own.length>38?own.slice(0,38)+'\\u2026':own);",
+        "  else if(tag==='img'){",
+        "    var alt=(el.getAttribute('alt')||'').trim();",
+        "    if(alt)label+=(label?' \\u00b7 ':'')+(alt.length>38?alt.slice(0,38)+'\\u2026':alt);",
+        "  }",
+        "  return label;",
+        "}",
+        "function navNode(el){",
+        "  var tag=el.tagName.toLowerCase();",
+        "  var node={elId:getOrAssignId(el),tag:tag,label:navLabel(el),canContain:navCanContain(tag),children:[]};",
+        // Treat inline SVG as a single leaf: its geometry children
+        // (path, g, defs...) would flood the navigator with noise.
+        "  if(tag==='svg')return node;",
+        "  var kids=el.children;",
+        "  for(var i=0;i<kids.length;i++){",
+        "    var c=kids[i];",
+        "    if(!c.tagName)continue;",
+        "    var ct=c.tagName.toLowerCase();",
+        "    if(NAV_SKIP_TAGS[ct])continue;",
+        "    node.children.push(navNode(c));",
+        "  }",
+        "  return node;",
+        "}",
+        "function findSectionEl(sid){",
+        '  var all=document.querySelectorAll("[data-section]");',
+        "  for(var i=0;i<all.length;i++){",
+        '    if(all[i].getAttribute("data-section")===sid)return all[i];',
+        "  }",
+        "  return null;",
+        "}",
+        "function findNavEl(sec,elId){",
+        "  if(!sec||!elId)return null;",
+        '  var nodes=sec.querySelectorAll("[data-naano-el]");',
+        "  for(var i=0;i<nodes.length;i++){",
+        '    if(nodes[i].getAttribute("data-naano-el")===elId)return nodes[i];',
+        "  }",
+        "  return null;",
+        "}",
+        "function postNavigatorTree(){",
+        "  var sections=[];",
+        '  document.querySelectorAll("[data-section]").forEach(function(sec){',
+        "    var isCustom=sec.hasAttribute('data-naano-custom-html');",
+        "    var children=[];",
+        "    if(!isCustom){",
+        "      for(var i=0;i<sec.children.length;i++){",
+        "        var c=sec.children[i];",
+        "        if(!c.tagName)continue;",
+        "        var ct=c.tagName.toLowerCase();",
+        "        if(NAV_SKIP_TAGS[ct])continue;",
+        "        children.push(navNode(c));",
+        "      }",
+        "    }",
+        '    sections.push({sectionId:sec.getAttribute("data-section"),isCustom:isCustom,children:children});',
+        "  });",
+        '  window.parent.postMessage({type:"naano-navigator-tree",sections:sections},"*");',
+        "}",
+
         "function buildBreadcrumb(el){",
         "  var parts=[];var cur=el;",
         "  while(cur&&cur!==document.body){",
@@ -3090,9 +3214,10 @@
         "  sec.appendChild(tag);",
         "}",
 
-        // Notify parent that the section's HTML changed (called whenever
-        // we mutate the DOM: style, class, delete, text edit). Critical:
-        // we MUST strip transient inspect-mode artifacts (naano-el-hover,
+        // Serialize one section and notify the parent that its HTML
+        // changed (called whenever we mutate the DOM: style, class,
+        // delete, text edit, navigator move). Critical: we MUST strip
+        // transient inspect-mode artifacts (naano-el-hover,
         // naano-el-selected, contenteditable="true", data-naano-el="...")
         // before reporting the HTML upstream — otherwise those attributes
         // get baked into sectionsData, persisted to the DB, and reappear
@@ -3101,8 +3226,7 @@
         // input: the previous selection state was being saved as content.
         // Persistent attributes like data-naano-cust-id are KEPT so that
         // user-applied custom CSS keeps targeting the right element.
-        "function notifySectionChanged(el){",
-        '  var sectionEl=el&&el.closest&&el.closest("[data-section]");',
+        "function postSectionHtml(sectionEl){",
         "  if(!sectionEl)return;",
         "  var clone=sectionEl.cloneNode(true);",
         "  function stripInternal(node){",
@@ -3129,6 +3253,10 @@
         '  window.parent.postMessage({type:"naano-element-html-updated",',
         '    sectionId:sectionEl.getAttribute("data-section"),',
         '    html:clone.innerHTML},"*");',
+        "}",
+        "function notifySectionChanged(el){",
+        '  var sectionEl=el&&el.closest&&el.closest("[data-section]");',
+        "  if(sectionEl)postSectionHtml(sectionEl);",
         "}",
 
         // For raw-HTML "custom" sections we want the WHOLE block to
@@ -3621,10 +3749,7 @@
         "    if(el===sectionEl)return;", // Don't allow deleting the section wrapper itself.
         "    el.remove();",
         "    if(currentSelected===el)currentSelected=null;",
-        "    if(sectionEl){",
-        '      window.parent.postMessage({type:"naano-element-html-updated",',
-        '        sectionId:sectionEl.getAttribute("data-section"),html:sectionEl.innerHTML},"*");',
-        "    }",
+        "    if(sectionEl)postSectionHtml(sectionEl);",
         "  }",
 
         // Replace an element with a fresh widget (Text or Image).
@@ -3659,10 +3784,63 @@
         "    }",
         "    oldEl.parentNode.replaceChild(newEl,oldEl);",
         "    if(currentSelected===oldEl)currentSelected=null;",
-        "    if(sec){",
-        '      window.parent.postMessage({type:"naano-element-html-updated",',
-        '        sectionId:sec.getAttribute("data-section"),html:sec.innerHTML},"*");',
+        "    if(sec)postSectionHtml(sec);",
+        "  }",
+
+        // ── Navigator: tree snapshot / select / move ────────────────
+        // The parent panel is sandboxed away from this DOM, so every
+        // action that needs real elements round-trips through these
+        // messages. IDs are the transient data-naano-el values assigned
+        // by navNode(); they are stripped again before serialization.
+        '  if(m.type==="naano-navigator-request"){',
+        "    postNavigatorTree();",
+        "    return;",
+        "  }",
+        '  if(m.type==="naano-navigator-select"){',
+        "    var nSec=findSectionEl(m.sectionId);",
+        "    if(!nSec)return;",
+        "    var nEl=m.elId?findNavEl(nSec,m.elId):null;",
+        "    if(nEl){",
+        "      try{nEl.scrollIntoView({behavior:'smooth',block:'center'});}catch(err){}",
+        "      try{nEl.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}));}catch(err){if(nEl.click)nEl.click();}",
+        "    }else{",
+        "      try{nSec.scrollIntoView({behavior:'smooth',block:'start'});}catch(err){}",
         "    }",
+        "    return;",
+        "  }",
+        '  if(m.type==="naano-navigator-move"){',
+        "    var srcSec=findSectionEl(m.fromSectionId);",
+        "    var dstSec=findSectionEl(m.toSectionId);",
+        "    if(!srcSec||!dstSec)return;",
+        "    if(dstSec.hasAttribute('data-naano-custom-html'))return;",
+        "    var srcEl=findNavEl(srcSec,m.fromElId);",
+        "    if(!srcEl)return;",
+        "    var dstEl=m.toIsSection?dstSec:findNavEl(dstSec,m.toElId);",
+        "    if(!dstEl)return;",
+        "    if(srcEl===dstEl||srcEl.contains(dstEl))return;",
+        "    if(m.position==='inside'){",
+        "      if(!m.toIsSection&&!navCanContain(dstEl.tagName))return;",
+        "      dstEl.appendChild(srcEl);",
+        "    }else if(m.position==='before'){",
+        "      if(m.toIsSection)return;",
+        "      dstEl.parentNode.insertBefore(srcEl,dstEl);",
+        "    }else if(m.position==='after'){",
+        "      if(m.toIsSection)return;",
+        "      dstEl.parentNode.insertBefore(srcEl,dstEl.nextSibling);",
+        "    }else{return;}",
+        // Custom CSS / JS source of truth lives on the node itself, so
+        // regenerating both sections keeps the rules correct even when
+        // the element moved across sections.
+        "    regenerateSectionCustomCss(srcSec);",
+        "    regenerateSectionCustomScripts(srcSec);",
+        "    if(dstSec!==srcSec){",
+        "      regenerateSectionCustomCss(dstSec);",
+        "      regenerateSectionCustomScripts(dstSec);",
+        "    }",
+        "    postSectionHtml(srcSec);",
+        "    if(dstSec!==srcSec)postSectionHtml(dstSec);",
+        "    postNavigatorTree();",
+        "    return;",
         "  }",
 
         // Parent asks us to deselect (panel closed by user).
@@ -3702,6 +3880,10 @@
         // builder thanks to the __naanoBuilder guard, but this keeps the
         // serialized HTML identical to what the published page ships).
         "document.querySelectorAll('[data-section]').forEach(function(s){regenerateSectionCustomScripts(s);});",
+
+        // Tell the parent the helper is ready. It uses this to request a
+        // fresh Navigator snapshot after every srcdoc rebuild.
+        'window.parent.postMessage({type:"naano-helper-ready"},"*");',
 
         "}());",
       ].join("");
@@ -4110,6 +4292,436 @@
             panel.style.top = c.y + "px";
           });
       });
+    },
+
+    /**
+     * Wire the Navigator panel (toolbar button, close button, Escape).
+     * Actual drag/drop handlers are attached per row when the tree is
+     * rendered because rows are rebuilt on every snapshot.
+     */
+    _bindNavigator: function () {
+      if (!$("#naano-navigator-panel").length) return;
+
+      $("#naano-navigator-btn").on("click", function () {
+        NaanoBuilder._toggleNavigator();
+      });
+
+      $("#naano-navigator-close").on("click", function () {
+        NaanoBuilder._closeNavigator();
+      });
+
+      $(document).on("keydown", function (e) {
+        if (e.key !== "Escape" || !NaanoBuilder._navigatorOpen) return;
+        if (
+          $(e.target).is("input, textarea, select, [contenteditable=true]")
+        ) {
+          return;
+        }
+        NaanoBuilder._closeNavigator();
+      });
+    },
+
+    _toggleNavigator: function () {
+      if (NaanoBuilder._navigatorOpen) {
+        NaanoBuilder._closeNavigator();
+      } else {
+        NaanoBuilder._openNavigator();
+      }
+    },
+
+    _openNavigator: function () {
+      NaanoBuilder._navigatorOpen = true;
+      $("#naano-navigator-panel").show();
+      $("#naano-navigator-btn").addClass("naano-tb-btn--active");
+      if (NaanoBuilder._navigatorTree) {
+        NaanoBuilder._renderNavigator();
+      } else {
+        $("#naano-navigator-empty").show();
+      }
+      NaanoBuilder._requestNavigatorTree();
+    },
+
+    _closeNavigator: function () {
+      NaanoBuilder._navigatorOpen = false;
+      $("#naano-navigator-panel").hide();
+      $("#naano-navigator-btn").removeClass("naano-tb-btn--active");
+      NaanoBuilder._navDrag = null;
+      NaanoBuilder._clearNavigatorDropClasses();
+    },
+
+    _requestNavigatorTree: function () {
+      NaanoBuilder._iframePost({ type: "naano-navigator-request" });
+    },
+
+    _requestNavigatorTreeSoon: function () {
+      if (!NaanoBuilder._navigatorOpen || NaanoBuilder._navDrag) return;
+      if (NaanoBuilder._navTreeTimer) {
+        clearTimeout(NaanoBuilder._navTreeTimer);
+      }
+      NaanoBuilder._navTreeTimer = setTimeout(function () {
+        NaanoBuilder._navTreeTimer = null;
+        NaanoBuilder._requestNavigatorTree();
+      }, 140);
+    },
+
+    /**
+     * Render the tree snapshot received from the iframe.
+     */
+    _renderNavigator: function () {
+      var self = NaanoBuilder;
+      var $tree = $("#naano-navigator-tree").empty();
+      var sections = NaanoBuilder._navigatorTree || [];
+
+      $("#naano-navigator-empty").toggle(sections.length === 0);
+
+      sections.forEach(function (sec) {
+        var rootKey = sec.sectionId + "|__root";
+        var expanded = !!self._navigatorExpanded[rootKey];
+        var children = sec.children || [];
+
+        var $li = $("<li>", { class: "naano-nav__node" });
+        var $row = $("<div>", {
+          class: "naano-nav__row naano-nav__row--section",
+          draggable: "true",
+        });
+        $row.attr({
+          "data-section-id": sec.sectionId,
+          "data-is-section": "1",
+          "data-custom": sec.isCustom ? "1" : "0",
+        });
+
+        $row.append(
+          self._navigatorToggle(expanded, children.length > 0, function () {
+            self._navigatorExpanded[rootKey] = !expanded;
+            self._renderNavigator();
+          }),
+        );
+
+        $row.append(
+          $("<span>", { class: "naano-nav__tag" }).text(
+            self._i18n("navigator_section"),
+          ),
+        );
+        $row.append(
+          $("<span>", { class: "naano-nav__label" }).text(
+            self._displayName(sec.sectionId),
+          ),
+        );
+
+        if (sec.isCustom) {
+          $row.append(
+            $("<span>", { class: "naano-nav__badge" }).text(
+              self._i18n("navigator_custom"),
+            ),
+          );
+        }
+
+        $row.on("click", function (e) {
+          if ($(e.target).closest(".naano-nav__toggle").length) return;
+          self._navigatorMarkSelected($row);
+          self._navigatorSelect({ sectionId: sec.sectionId });
+        });
+
+        self._bindNavigatorDrag($row, {
+          kind: "section",
+          sectionId: sec.sectionId,
+          elId: "",
+        });
+
+        $li.append($row);
+
+        if (expanded && children.length) {
+          var $children = $("<ul>", { class: "naano-navigator-children" });
+          children.forEach(function (node) {
+            $children.append(self._renderNavigatorNode(node, sec, 1));
+          });
+          $li.append($children);
+        }
+
+        $tree.append($li);
+      });
+    },
+
+    /**
+     * Build one nested element row (recursive).
+     */
+    _renderNavigatorNode: function (node, sec, depth) {
+      var self = NaanoBuilder;
+      var key = sec.sectionId + "|" + node.elId;
+      var expanded = !!self._navigatorExpanded[key];
+      var children = node.children || [];
+      var hasChildren = children.length > 0;
+
+      var $li = $("<li>", { class: "naano-nav__node" });
+      var $row = $("<div>", {
+        class: "naano-nav__row",
+        draggable: "true",
+      });
+      $row.attr({
+        "data-section-id": sec.sectionId,
+        "data-el-id": node.elId,
+        "data-is-section": "0",
+        "data-can-contain": node.canContain ? "1" : "0",
+      });
+      $row.css("padding-left", 10 + depth * 14 + "px");
+
+      $row.append(
+        self._navigatorToggle(expanded, hasChildren, function () {
+          self._navigatorExpanded[key] = !expanded;
+          self._renderNavigator();
+        }),
+      );
+      $row.append(
+        $("<span>", { class: "naano-nav__tag" }).text(node.tag),
+      );
+      $row.append(
+        $("<span>", { class: "naano-nav__label" }).text(node.label || ""),
+      );
+
+      $row.on("click", function (e) {
+        if ($(e.target).closest(".naano-nav__toggle").length) return;
+        self._navigatorMarkSelected($row);
+        self._navigatorSelect({
+          sectionId: sec.sectionId,
+          elId: node.elId,
+        });
+      });
+
+      self._bindNavigatorDrag($row, {
+        kind: "element",
+        sectionId: sec.sectionId,
+        elId: node.elId,
+      });
+
+      $li.append($row);
+
+      if (expanded && hasChildren) {
+        var $children = $("<ul>", { class: "naano-navigator-children" });
+        children.forEach(function (child) {
+          $children.append(self._renderNavigatorNode(child, sec, depth + 1));
+        });
+        $li.append($children);
+      }
+
+      return $li;
+    },
+
+    _navigatorToggle: function (expanded, hasChildren, onClick) {
+      var $btn = $("<button>", {
+        type: "button",
+        class: "naano-nav__toggle",
+      });
+      if (!hasChildren) {
+        $btn.addClass("naano-nav__toggle--empty").text("\u00b7");
+        return $btn;
+      }
+      $btn.text(expanded ? "\u25be" : "\u25b8");
+      $btn.on("click", function (e) {
+        e.stopPropagation();
+        onClick();
+      });
+      return $btn;
+    },
+
+    _navigatorMarkSelected: function ($row) {
+      $("#naano-navigator-tree .naano-nav__row").removeClass(
+        "naano-nav__row--selected",
+      );
+      $row.addClass("naano-nav__row--selected");
+    },
+
+    _navigatorSelect: function (payload) {
+      if (payload.elId) {
+        NaanoBuilder._iframePost({
+          type: "naano-navigator-select",
+          sectionId: payload.sectionId,
+          elId: payload.elId,
+        });
+      } else {
+        NaanoBuilder._iframePost({
+          type: "naano-highlight-section",
+          sectionId: payload.sectionId,
+        });
+      }
+    },
+
+    /**
+     * Attach the HTML5 drag/drop behaviour to one navigator row.
+     */
+    _bindNavigatorDrag: function ($row, payload) {
+      var self = NaanoBuilder;
+
+      $row.on("dragstart", function (e) {
+        if ($(e.target).closest(".naano-nav__toggle").length) {
+          e.preventDefault();
+          return;
+        }
+        self._navDrag = payload;
+        var oe = e.originalEvent;
+        if (oe && oe.dataTransfer) {
+          oe.dataTransfer.effectAllowed = "move";
+          try {
+            oe.dataTransfer.setData(
+              "application/x-naano-nav",
+              JSON.stringify(payload),
+            );
+          } catch (err) {
+            /* some browsers restrict custom MIME data — memory payload is enough */
+          }
+          try {
+            oe.dataTransfer.setData(
+              "text/plain",
+              payload.kind + ":" + (payload.elId || payload.sectionId),
+            );
+          } catch (err) {
+            /* ignore */
+          }
+        }
+        $row.addClass("naano-nav__row--dragging");
+      });
+
+      $row.on("dragend", function () {
+        $row.removeClass("naano-nav__row--dragging");
+        self._navDrag = null;
+        self._clearNavigatorDropClasses();
+      });
+
+      $row.on("dragover", function (e) {
+        if (!self._navDrag) return;
+        e.preventDefault();
+        var oe = e.originalEvent;
+        if (oe && oe.dataTransfer) oe.dataTransfer.dropEffect = "move";
+        var info = self._navigatorDropInfo($row, self._navDrag, e);
+        self._clearNavigatorDropClasses();
+        if (info) {
+          $row.addClass("naano-nav__row--drop-" + info.position);
+        }
+      });
+
+      $row.on("dragleave", function (e) {
+        if (!this.contains(e.relatedTarget)) {
+          $row.removeClass(
+            "naano-nav__row--drop-before naano-nav__row--drop-after naano-nav__row--drop-inside",
+          );
+        }
+      });
+
+      $row.on("drop", function (e) {
+        if (!self._navDrag) return;
+        e.preventDefault();
+        var src = self._navDrag;
+        var info = self._navigatorDropInfo($row, src, e);
+        self._navDrag = null;
+        self._clearNavigatorDropClasses();
+        if (!info) return;
+        self._navigatorDrop(src, info);
+      });
+    },
+
+    _clearNavigatorDropClasses: function () {
+      $("#naano-navigator-tree .naano-nav__row").removeClass(
+        "naano-nav__row--drop-before naano-nav__row--drop-after naano-nav__row--drop-inside",
+      );
+    },
+
+    /**
+     * Resolve where a drag would land, based on the row under the cursor.
+     */
+    _navigatorDropInfo: function ($row, src, e) {
+      if (!src) return null;
+
+      var isSection = $row.attr("data-is-section") === "1";
+      var isCustom = $row.attr("data-custom") === "1";
+      var sectionId = $row.attr("data-section-id") || "";
+      var elId = $row.attr("data-el-id") || "";
+      var oe = e.originalEvent || e;
+      var rect = $row.get(0).getBoundingClientRect();
+      var ratio = (oe.clientY - rect.top) / Math.max(1, rect.height);
+
+      // Sections can only be reordered relative to other sections.
+      // Dropping on an internal row maps to its containing section.
+      if (src.kind === "section") {
+        if (src.sectionId === sectionId) return null;
+        return {
+          isSection: true,
+          sectionId: sectionId,
+          elId: "",
+          position: ratio < 0.5 ? "before" : "after",
+        };
+      }
+
+      // Elements dropped on a section root go inside it (append).
+      if (isSection) {
+        if (isCustom) return null;
+        return { isSection: true, sectionId: sectionId, elId: "", position: "inside" };
+      }
+
+      if (src.sectionId === sectionId && src.elId === elId) return null;
+
+      var position;
+      if (ratio < 0.28) {
+        position = "before";
+      } else if (ratio > 0.72) {
+        position = "after";
+      } else if ($row.attr("data-can-contain") === "1") {
+        position = "inside";
+      } else {
+        position = ratio < 0.5 ? "before" : "after";
+      }
+
+      return {
+        isSection: false,
+        sectionId: sectionId,
+        elId: elId,
+        position: position,
+      };
+    },
+
+    _navigatorDrop: function (src, info) {
+      if (src.kind === "section") {
+        NaanoBuilder._navigatorReorderSections(
+          src.sectionId,
+          info.sectionId,
+          info.position,
+        );
+        return;
+      }
+
+      // Element moves happen inside the sandboxed iframe. The iframe
+      // posts the updated section HTML + a fresh tree when done.
+      NaanoBuilder._iframePost({
+        type: "naano-navigator-move",
+        fromSectionId: src.sectionId,
+        fromElId: src.elId,
+        toSectionId: info.sectionId,
+        toElId: info.elId || "",
+        toIsSection: !!info.isSection,
+        position: info.position,
+      });
+    },
+
+    _navigatorReorderSections: function (fromId, toId, position) {
+      var fromIdx = NaanoBuilder._findSectionIndex(fromId);
+      if (fromIdx === -1 || fromId === toId) return;
+
+      var toIdx = NaanoBuilder._findSectionIndex(toId);
+      if (toIdx === -1) return;
+
+      var moved = NaanoBuilder.sectionsData.splice(fromIdx, 1)[0];
+
+      // Re-resolve the destination after removal so indices stay sane
+      // whether the item moved up or down.
+      var dest = NaanoBuilder._findSectionIndex(toId);
+      if (dest === -1) {
+        NaanoBuilder.sectionsData.splice(fromIdx, 0, moved);
+        return;
+      }
+      if (position === "after") dest += 1;
+
+      NaanoBuilder.sectionsData.splice(dest, 0, moved);
+      NaanoBuilder._refreshLivePreview();
+      NaanoBuilder._renderSectionsList();
+      NaanoBuilder.reorderSections();
     },
 
     /**

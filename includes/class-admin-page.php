@@ -1503,6 +1503,14 @@ class Naano_Admin_Page
                     "Drag to reorder",
                     "naano-ai-website-builder",
                 ),
+                "navigator_section" => __(
+                    "Section",
+                    "naano-ai-website-builder",
+                ),
+                "navigator_custom" => __(
+                    "Custom HTML",
+                    "naano-ai-website-builder",
+                ),
                 "applied" => __("Applied", "naano-ai-website-builder"),
                 "js_syntax_error" => __(
                     "⚠ JavaScript syntax error — saved, but the button won't run until fixed:",

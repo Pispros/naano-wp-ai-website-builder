@@ -1238,8 +1238,15 @@
                             >
                         </li>
                         <li>
-                            <a href="#recycle" data-lang="en">Recycle button</a
-                            ><a href="#recycle" data-lang="fr">Bouton ♻</a>
+                            <a href="#recycle" data-lang="en"
+                                >Recycle &amp; duplicate</a
+                            ><a href="#recycle" data-lang="fr"
+                                >♻ &amp; ⧉</a
+                            >
+                        </li>
+                        <li>
+                            <a href="#navigator" data-lang="en">Navigator</a
+                            ><a href="#navigator" data-lang="fr">Navigateur</a>
                         </li>
                         <li>
                             <a href="#references" data-lang="en"
@@ -1417,33 +1424,37 @@
                         <span class="callout__icon">i</span>
                         <div class="callout__body">
                             <p class="callout__title" data-lang="en">
-                                What's new in 2.3.4
+                                What's new in 2.5.0
                             </p>
                             <p class="callout__title" data-lang="fr">
-                                Nouveautés de la version 2.3.4
+                                Nouveautés de la version 2.5.0
                             </p>
                             <p data-lang="en">
-                                The element editor gains a
-                                <strong>JS tab</strong> — attach a click handler
-                                to any button straight from the panel, no theme
-                                code required. Global CSS now also applies
-                                <strong>the moment you open the editor</strong>
-                                instead of after the first interaction, and the
+                                The toolbar gains a
+                                <strong>Navigator</strong> (2.5.0) — an
+                                Elementor-style outline of every section and
+                                its internal elements, with drag-and-drop
+                                reordering. The green
+                                <strong>⧉ duplicate button</strong> (2.4.0)
+                                clones the hovered element in place, while the
                                 <strong>♻ recycle button</strong> (2.3.1) still
-                                lets you swap any element for a fresh Text or
-                                Image widget.
+                                swaps any element for a fresh Text or Image
+                                widget. The element editor also keeps its
+                                <strong>JS tab</strong> and instant Global CSS.
                             </p>
                             <p data-lang="fr">
-                                L'éditeur d'élément gagne un
-                                <strong>onglet JS</strong> — attachez un
-                                gestionnaire de clic à n'importe quel bouton
-                                directement depuis le panneau, sans code de
-                                thème. Le CSS global s'applique désormais
-                                <strong>dès l'ouverture de l'éditeur</strong> au
-                                lieu d'attendre la première interaction, et le
-                                <strong>bouton ♻ recycle</strong> (2.3.1) permet
-                                toujours de remplacer un élément par un widget
-                                Texte ou Image.
+                                La barre d'outils accueille un
+                                <strong>Navigateur</strong> (2.5.0) — un plan
+                                façon Elementor de chaque section et de ses
+                                éléments internes, avec réagencement par
+                                glisser-déposer. Le
+                                <strong>bouton ⧉ dupliquer</strong> (2.4.0)
+                                clône l'élément survolé sur place, tandis que le
+                                <strong>bouton ♻ recycle</strong> (2.3.1)
+                                remplace toujours un élément par un widget Texte
+                                ou Image. L'éditeur d'élément conserve aussi son
+                                <strong>onglet JS</strong> et l'application
+                                immédiate du CSS global.
                             </p>
                         </div>
                     </div>
@@ -3167,6 +3178,127 @@ event.<span class="c-fn">preventDefault</span>();      <span class="c-cm">// nee
                             </p>
                         </div>
                     </div>
+                </section>
+
+                <!-- NAVIGATOR ─────────────────────────────── -->
+                <section id="navigator">
+                    <span class="eyebrow">Building a page</span>
+                    <h2 data-lang="en">
+                        The Navigator
+                        <span class="badge badge--new">New 2.5.0</span
+                        ><a href="#navigator" class="anchor">#</a>
+                    </h2>
+                    <h2 data-lang="fr">
+                        Le Navigateur
+                        <span class="badge badge--new">Nouveau 2.5.0</span
+                        ><a href="#navigator" class="anchor">#</a>
+                    </h2>
+                    <p class="section-lede" data-lang="en">
+                        An Elementor-style outline of the whole page. Open it
+                        from the <strong>Navigator</strong> button in the
+                        toolbar to see every section and the elements inside
+                        it — then drag rows to rearrange them.
+                    </p>
+                    <p class="section-lede" data-lang="fr">
+                        Un plan de toute la page façon Elementor. Ouvrez-le
+                        depuis le bouton <strong>Navigateur</strong> de la
+                        barre d'outils pour voir chaque section et les éléments
+                        qu'elle contient — puis glissez les lignes pour les
+                        réagencer.
+                    </p>
+
+                    <h3 data-lang="en">Hierarchy</h3>
+                    <h3 data-lang="fr">Hiérarchie</h3>
+                    <p data-lang="en">
+                        Each section is a top-level row. Click the triangle to
+                        expand it and reveal its internal element tree, with
+                        class names and short text previews so you can tell
+                        identical tags apart. Sections expand and collapse
+                        independently.
+                    </p>
+                    <p data-lang="fr">
+                        Chaque section est une ligne de premier niveau. Cliquez
+                        sur le triangle pour la déplier et révéler l'arbre de
+                        ses éléments internes, avec les classes et un aperçu du
+                        texte pour distinguer les balises identiques. Les
+                        sections se déplient et se replient indépendamment.
+                    </p>
+
+                    <h3 data-lang="en">Drag to reorder</h3>
+                    <h3 data-lang="fr">Glisser pour réagencer</h3>
+                    <ul data-lang="en">
+                        <li>
+                            <strong>Section rows</strong> reorder the page
+                            itself. The new order is persisted immediately,
+                            exactly like dragging in the sections drawer.
+                        </li>
+                        <li>
+                            <strong>Element rows</strong> move before/after a
+                            sibling, or inside a compatible container (div,
+                            section, ul, li, form, etc.). Dropping on a section
+                            root appends the element to that section.
+                        </li>
+                        <li>
+                            Elements may move <strong>across sections</strong>;
+                            both sections are updated and marked dirty. Custom
+                            CSS and button JS travel with the element and are
+                            regenerated in the destination section.
+                        </li>
+                        <li>
+                            An amber line shows where the row will land. Click
+                            any row to scroll to it and select it (elements
+                            open the Element Editor; sections are highlighted).
+                        </li>
+                        <li>
+                            <strong>Custom HTML</strong> sections are atomic:
+                            they appear as a single locked row and cannot
+                            receive dropped elements.
+                        </li>
+                        <li>
+                            Element moves are manual edits — click
+                            <em>Save changes</em> in the toolbar to write them
+                            to the draft before publishing.
+                        </li>
+                    </ul>
+                    <ul data-lang="fr">
+                        <li>
+                            Les <strong>lignes de section</strong> réordonnent
+                            la page elle-même. Le nouvel ordre est enregistré
+                            immédiatement, comme un glisser-déposer dans le
+                            tiroir des sections.
+                        </li>
+                        <li>
+                            Les <strong>lignes d'élément</strong> se déplacent
+                            avant/après un frère, ou à l'intérieur d'un
+                            conteneur compatible (div, section, ul, li, form,
+                            etc.). Déposer sur une section ajoute l'élément à la
+                            fin de celle-ci.
+                        </li>
+                        <li>
+                            Les éléments peuvent passer <strong>d'une section à
+                            l'autre</strong> ; les deux sections sont mises à
+                            jour et marquées comme modifiées. Le CSS personnalisé
+                            et le JS du bouton suivent l'élément et sont
+                            régénérés dans la section de destination.
+                        </li>
+                        <li>
+                            Une ligne ambrée indique le point d'insertion.
+                            Cliquez sur une ligne pour y défiler et la
+                            sélectionner (les éléments ouvrent l'éditeur
+                            d'élément ; les sections sont surlignées).
+                        </li>
+                        <li>
+                            Les sections <strong>HTML personnalisé</strong> sont
+                            atomiques : elles apparaissent comme une seule ligne
+                            verrouillée et ne peuvent pas recevoir d'éléments.
+                        </li>
+                        <li>
+                            Les déplacements d'éléments sont des modifications
+                            manuelles — cliquez sur
+                            <em>Enregistrer les modifications</em> pour les
+                            écrire dans le brouillon avant publication.
+                        </li>
+                    </ul>
                 </section>
 
                 <!-- REFERENCES ─────────────────────────────── -->

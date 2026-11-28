@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.5.0] - 2026-11-28
+
+### Added
+
+- **🧭 Navigator panel** — A new Elementor-style floating Navigator lists every section and, on expansion, its internal element hierarchy. Rows are draggable: sections reorder at the page level (same persistence as the sections drawer), while internal elements can be moved before/after siblings or into compatible containers, including across sections. Moves reuse the existing `naano-element-html-updated` flow, so the affected section(s) are marked dirty and committed by **Save changes**. Custom-HTML sections stay atomic and appear as locked leaves.
+- **Navigator iframe bridge** — New `naano-navigator-request`, `naano-navigator-tree`, `naano-navigator-select`, and `naano-navigator-move` messages. The preview helper now also emits `naano-helper-ready`, so the panel refreshes automatically after every srcdoc rebuild.
+- **Cross-section-safe serialisation** — Element deletion and widget replacement now go through the same artifact-stripping serialiser as other edits, so navigator-assigned `data-naano-el` ids never leak into saved HTML.
+
+### Fixed
+
+- **⧉ duplicate button CSS** — Fixed a stray semicolon that kept the duplicate button's styles out of the injected preview stylesheet.
+
+---
+
 ## [2.4.0] - 2026-11-28
 
 ### Added
