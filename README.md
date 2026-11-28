@@ -4,7 +4,7 @@
 
 ![WordPress](https://img.shields.io/badge/WordPress-6.0%2B-blue?logo=wordpress)
 ![PHP](https://img.shields.io/badge/PHP-8.1%2B-777BB4?logo=php)
-![Version](https://img.shields.io/badge/Version-2.3.9-9A3412)
+![Version](https://img.shields.io/badge/Version-2.4.0-9A3412)
 ![License](https://img.shields.io/badge/License-GPL--2.0--or--later-green)
 
 [Documentation](https://github.com/Pispros/naano-wp-ai-website-builder) · [Download latest release](https://github.com/Pispros/naano-wp-ai-website-builder/releases) · [Changelog](CHANGELOG.md)
@@ -43,6 +43,7 @@
 - 📱 **Responsive viewports** — toggle between Desktop (100%), Tablet (768 px) and Mobile (375 px)
 - 🖱️ **Click-to-edit** — click any element to open the floating Element Editor
 - ♻ **Recycle button** (2.3.1+) — swap any element for a Text or Image widget
+- ⧉ **Duplicate button** (2.4.0+) — clone any hovered element right after itself
 - 🟢 **JS tab on buttons** (2.3.2+) — attach click handlers directly from the panel
 - 🎨 **Style/Spacing/Classes/Link tabs** — full editing controls
 - 💅 **Global CSS** — page-level CSS that survives regenerations

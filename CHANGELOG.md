@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.4.0] - 2026-11-28
+
+### Added
+
+- **⧉ Duplicate button in the element inspector** — Hovering any element in the live preview now shows a green ⧉ button immediately to the right of the ♻ recycle button. Clicking it clones the hovered element and inserts the copy right after the original (sequential next sibling), then marks the section dirty through the existing `naano-element-html-updated` flow. Builder-only attributes (`data-naano-el`, `contenteditable`, hover/selected classes) and duplicated `id`s are stripped from the copy so they never reach the saved HTML. The option is hidden on custom-HTML section wrappers, where cloning would duplicate the section node itself.
+
+### Removed
+
+- **Frontend language switcher widget** — The floating translation switcher that was injected at the bottom-right of published standalone pages has been removed. Translation pages and the builder's toolbar language switcher are unchanged.
+
+---
+
 ## [2.3.9] - 2026-09-25
 
 ### Fixed

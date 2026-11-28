@@ -879,6 +879,12 @@
                 font-weight: 700;
                 animation: bounce 1.8s ease-in-out infinite;
             }
+            .demo-recycle__btn--duplicate {
+                right: -52px;
+                background: #10b981;
+                color: #fff;
+                animation-delay: 0.3s;
+            }
             @keyframes bounce {
                 0%,
                 100% {
@@ -2942,41 +2948,50 @@ event.<span class="c-fn">preventDefault</span>();      <span class="c-cm">// nee
                 <section id="recycle">
                     <span class="eyebrow">Building a page</span>
                     <h2 data-lang="en">
-                        The recycle button
-                        <span class="badge badge--new">New 2.3.1</span
+                        The recycle &amp; duplicate buttons
+                        <span class="badge badge--new">New 2.4.0</span
                         ><a href="#recycle" class="anchor">#</a>
                     </h2>
                     <h2 data-lang="fr">
-                        Le bouton ♻
-                        <span class="badge badge--new">Nouveau 2.3.1</span
+                        Les boutons ♻ et ⧉
+                        <span class="badge badge--new">Nouveau 2.4.0</span
                         ><a href="#recycle" class="anchor">#</a>
                     </h2>
                     <p class="section-lede" data-lang="en">
                         A second hover affordance — alongside the section "+",
-                        smaller, scoped to a single element. One click and you
-                        swap the element for a fresh widget.
+                        smaller, scoped to a single element. One click swaps the
+                        element for a fresh widget; the green button next to it
+                        duplicates the element in place.
                     </p>
                     <p class="section-lede" data-lang="fr">
                         Une deuxième affordance au survol — à côté du "+" de
                         section, plus petite, limitée à un seul élément. Un clic
-                        et vous remplacez l'élément par un widget tout neuf.
+                        remplace l'élément par un widget tout neuf ; le bouton
+                        vert à côté duplique l'élément sur place.
                     </p>
 
                     <div class="demo-recycle">
                         <span class="demo-recycle__el">
                             Hovered heading
                             <span class="demo-recycle__btn">♻</span>
+                            <span
+                                class="demo-recycle__btn demo-recycle__btn--duplicate"
+                                >⧉</span
+                            >
                         </span>
                         <span class="demo-recycle__caption" data-lang="en"
                             >When the cursor is over an element, a small amber ♻
-                            button appears at its top-right corner. Click it to
-                            open the widget picker.</span
+                            button appears at its top-right corner with a green
+                            ⧉ duplicate button right next to it. Click ♻ to open
+                            the widget picker, or ⧉ to clone the element after
+                            itself.</span
                         >
                         <span class="demo-recycle__caption" data-lang="fr"
                             >Quand le curseur survole un élément, un petit
                             bouton ♻ ambré apparaît dans son coin supérieur
-                            droit. Cliquez dessus pour ouvrir le sélecteur de
-                            widget.</span
+                            droit, avec un bouton ⧉ vert juste à côté. Cliquez
+                            sur ♻ pour ouvrir le sélecteur de widget, ou sur ⧉
+                            pour cloner l'élément juste après lui.</span
                         >
                     </div>
 
@@ -3039,6 +3054,36 @@ event.<span class="c-fn">preventDefault</span>();      <span class="c-cm">// nee
                         <code>height: auto</code> sont appliqués en inline pour
                         que l'image s'adapte correctement à n'importe quelle
                         mise en page.
+                    </p>
+
+                    <h3 data-lang="en">The duplicate button</h3>
+                    <h3 data-lang="fr">Le bouton ⧉</h3>
+                    <p data-lang="en">
+                        A green ⧉ button sits immediately to the right of the ♻
+                        button. Click it to clone the hovered element and insert
+                        the copy right after the original in the same parent
+                        (the next sibling), so it lands to its right in
+                        flex/row layouts. Builder-only attributes
+                        (<code>contenteditable</code>,
+                        <code>data-naano-el</code>, hover/selection classes) and
+                        duplicated <code>id</code>s are stripped from the copy;
+                        the section is marked unsaved through the same
+                        <code>naano-element-html-updated</code> flow. The option
+                        is hidden for custom-HTML section wrappers.
+                    </p>
+                    <p data-lang="fr">
+                        Un bouton ⧉ vert est placé immédiatement à droite du
+                        bouton ♻. Cliquez dessus pour cloner l'élément survolé et
+                        insérer la copie juste après l'original dans le même
+                        parent (le frère suivant), ce qui la place à sa droite
+                        dans les mises en page flex/row. Les attributs internes
+                        du builder (<code>contenteditable</code>,
+                        <code>data-naano-el</code>, classes de
+                        survol/sélection) et les <code>id</code>s dupliqués sont
+                        retirés de la copie ; la section est marquée non
+                        sauvegardée via le même flux
+                        <code>naano-element-html-updated</code>. L'option est
+                        masquée pour les wrappers de section custom-HTML.
                     </p>
 
                     <h3 data-lang="en">What's preserved, what's not</h3>

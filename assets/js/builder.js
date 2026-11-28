@@ -2793,6 +2793,11 @@
         // section's "+" anchor at the top-center edge.
         '+".naano-el-recycle-btn{position:fixed;width:28px;height:28px;border-radius:50%;background:#f59e0b;color:#fff;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.3);cursor:pointer;font:600 14px/1 system-ui,-apple-system,sans-serif;display:none;align-items:center;justify-content:center;z-index:2147483645;transform:translate(-50%,-50%);padding:0;user-select:none;pointer-events:auto;transition:background 0.12s,transform 0.12s;}"',
         '+".naano-el-recycle-btn:hover{background:#d97706;transform:translate(-50%,-50%) scale(1.12);}";',
+        // Floating "⧉" duplicate button, rendered immediately to the right
+        // of the recycle button. Duplicating inserts a copy of the hovered
+        // element right after it in the DOM (sequential next sibling).
+        '+".naano-el-duplicate-btn{position:fixed;width:28px;height:28px;border-radius:50%;background:#10b981;color:#fff;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.3);cursor:pointer;font:600 14px/1 system-ui,-apple-system,sans-serif;display:none;align-items:center;justify-content:center;z-index:2147483645;transform:translate(-50%,-50%);padding:0;user-select:none;pointer-events:auto;transition:background 0.12s,transform 0.12s;}"',
+        '+".naano-el-duplicate-btn:hover{background:#059669;transform:translate(-50%,-50%) scale(1.12);}";',
         "document.head.appendChild(s);",
 
         // ── Floating "+" hover button (Elementor-style insert) ─────────
@@ -2851,25 +2856,38 @@
         'recycleBtn.className="naano-el-recycle-btn";',
         'recycleBtn.setAttribute("aria-label","Remplacer cet element par un widget");',
         'recycleBtn.innerHTML="\u267B";',
+        // Twin "⧉" duplicate button, sitting right next to recycle.
+        'var duplicateBtn=document.createElement("button");',
+        'duplicateBtn.type="button";',
+        'duplicateBtn.className="naano-el-duplicate-btn";',
+        'duplicateBtn.setAttribute("aria-label","Dupliquer cet element");',
+        'duplicateBtn.innerHTML="\u29C9";',
         "var hoverElForRecycle=null;",
         "function positionRecycleBtn(){",
         "  if(!hoverElForRecycle||!hoverElForRecycle.isConnected){",
-        '    recycleBtn.style.display="none";return;',
+        '    recycleBtn.style.display="none";duplicateBtn.style.display="none";return;',
         "  }",
-        // position:fixed → use getBoundingClientRect() directly. Anchor
-        // at top-right of the element, then clamp inside the viewport so
-        // the button stays clickable even when an element extends past
-        // the visible area.
+        // position:fixed → use getBoundingClientRect() directly. Anchor the
+        // pair at the top-right of the element, then clamp the whole pair
+        // inside the viewport so both buttons stay clickable even when an
+        // element extends past the visible area.
         "  var r=hoverElForRecycle.getBoundingClientRect();",
-        "  var half=14;var pad=6;",
+        "  var half=14;var pad=6;var step=34;",
         "  var x=r.right;var y=r.top;",
         "  var vw=window.innerWidth||document.documentElement.clientWidth;",
         "  var vh=window.innerHeight||document.documentElement.clientHeight;",
-        "  x=Math.min(Math.max(x,half+pad),vw-half-pad);",
+        "  var maxX=Math.max(half+pad,vw-half-pad-step);",
+        "  x=Math.min(Math.max(x,half+pad),maxX);",
         "  y=Math.min(Math.max(y,half+pad),vh-half-pad);",
         '  recycleBtn.style.left=x+"px";',
+        '  duplicateBtn.style.left=(x+step)+"px";',
         '  recycleBtn.style.top=y+"px";',
+        '  duplicateBtn.style.top=y+"px";',
         '  recycleBtn.style.display="flex";',
+        // A custom-HTML wrapper IS the [data-section] node itself, so
+        // there's nothing meaningful to clone without duplicating the
+        // section id — hide the duplicate option there.
+        '  duplicateBtn.style.display=hoverElForRecycle.hasAttribute("data-section")?"none":"flex";',
         "}",
         "window.addEventListener('scroll',positionRecycleBtn,{passive:true});",
         "window.addEventListener('resize',positionRecycleBtn,{passive:true});",
@@ -2886,6 +2904,35 @@
         "},true);",
         "recycleBtn.addEventListener('mouseenter',function(e){e.stopPropagation();});",
         "document.body.appendChild(recycleBtn);",
+        // Duplicate: clone the hovered element and insert the copy right
+        // after it (sequential sibling), then notify the parent so the
+        // changed section is persisted like any other mutation.
+        "duplicateBtn.addEventListener('click',function(e){",
+        "  e.stopPropagation();e.preventDefault();",
+        "  if(!hoverElForRecycle)return;",
+        "  var el=hoverElForRecycle;",
+        "  if(!el.parentNode)return;",
+        "  var sec=el.closest('[data-section]');",
+        "  if(!sec||el===sec)return;",
+        "  var clone=el.cloneNode(true);",
+        // Never persist builder-only state on the copy.
+        "  clone.removeAttribute('contenteditable');",
+        "  clone.removeAttribute('data-naano-el');",
+        "  clone.classList.remove('naano-el-hover');",
+        "  clone.classList.remove('naano-el-selected');",
+        "  clone.querySelectorAll('[data-naano-el]').forEach(function(n){n.removeAttribute('data-naano-el');});",
+        "  clone.querySelectorAll('[contenteditable]').forEach(function(n){n.removeAttribute('contenteditable');});",
+        "  clone.querySelectorAll('.naano-el-hover,.naano-el-selected').forEach(function(n){n.classList.remove('naano-el-hover','naano-el-selected');});",
+        // Duplicate ids are invalid HTML and break anchors/queries;
+        // drop them on the copy (classes still carry the styling).
+        "  if(clone.hasAttribute('id'))clone.removeAttribute('id');",
+        "  clone.querySelectorAll('[id]').forEach(function(n){n.removeAttribute('id');});",
+        "  el.parentNode.insertBefore(clone,el.nextSibling);",
+        "  notifySectionChanged(clone);",
+        "  positionRecycleBtn();",
+        "},true);",
+        "duplicateBtn.addEventListener('mouseenter',function(e){e.stopPropagation();});",
+        "document.body.appendChild(duplicateBtn);",
 
         // Inspect-mode is now ALWAYS active.
         "var inspectActive=true;",
@@ -3121,9 +3168,10 @@
         // editor panel instead of inserting a new custom-HTML widget,
         // which is exactly the bug the user reported. We freeze the
         // current hover state while the cursor is over the button.
-        // Same guard applies to the recycle "♻" button.
+        // Same guard applies to the recycle "♻" and duplicate "⧉" buttons.
         "  if(e.target&&(e.target===addBtn||addBtn.contains(e.target)))return;",
         "  if(e.target&&(e.target===recycleBtn||recycleBtn.contains(e.target)))return;",
+        "  if(e.target&&(e.target===duplicateBtn||duplicateBtn.contains(e.target)))return;",
         '  document.querySelectorAll(".naano-el-hover").forEach(function(n){n.classList.remove("naano-el-hover");});',
         // Update the floating "+" button position to follow whichever
         // section the user is hovering. We walk up to the nearest
@@ -3135,7 +3183,7 @@
         "  else{hoverSectionEl=null;addBtn.style.display='none';}",
         "  var el=resolveCustomTarget(e.target);",
         "  if(!el||el===document.body||el===document.documentElement){",
-        "    hoverElForRecycle=null;recycleBtn.style.display='none';return;",
+        "    hoverElForRecycle=null;recycleBtn.style.display='none';duplicateBtn.style.display='none';return;",
         "  }",
         // The recycle button always follows the currently-hovered
         // element, including the currently-selected one — the recycle
@@ -3155,10 +3203,11 @@
         // if anything ever gets that listener detached or out of order
         // we still don't want clicks on the button to fall through
         // here and pop the wrong panel. Same guard applies to the
-        // recycle "♻" button — its click handler opens the widget
-        // picker, NOT the regular element editor.
+        // recycle "♻" / duplicate "⧉" buttons — their click handlers run
+        // their own action, NOT the regular element editor.
         "  if(e.target&&(e.target===addBtn||addBtn.contains(e.target)))return;",
         "  if(e.target&&(e.target===recycleBtn||recycleBtn.contains(e.target)))return;",
+        "  if(e.target&&(e.target===duplicateBtn||duplicateBtn.contains(e.target)))return;",
         // If the user clicked inside the currently-selected (and now
         // contenteditable) element, let them place the caret freely
         // without re-selecting and resetting state.

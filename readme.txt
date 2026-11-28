@@ -4,7 +4,7 @@ Tags: ai, website builder, claude, gemini, page builder
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.3.9
+Stable tag: 2.4.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -147,6 +147,10 @@ For each service below we list: what the service is, what data is sent, when it 
 No data is sent to any of these services without an explicit user action (clicking a builder button while a corresponding API key is configured). The plugin does not phone home, does not collect telemetry, and does not contact any Naano- or developer-controlled server.
 
 == Changelog ==
+
+= 2.4.0 =
+* Added: a green ⧉ duplicate button next to the ♻ recycle button in the element inspector. It clones the hovered element and inserts the copy right after the original, then marks the section dirty; builder-only attributes and duplicate ids are stripped from the copy.
+* Removed: the floating translation language switcher that was injected at the bottom-right of published standalone pages. Translation pages and the builder toolbar switcher are unchanged.
 
 = 2.3.6 =
 * Added: LSAPI-compliant tick-based job scheduling system. Each LLM call now runs in its own WP-Cron tick, ensuring compatibility with shared hosting environments that enforce LSAPI_MAX_PROCESS_TIME limits.
