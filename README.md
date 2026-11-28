@@ -148,13 +148,17 @@ After updating, **hard-reload** the builder page (`Cmd/Ctrl + Shift + R`) to fet
 12. Click **Save changes** to persist edits (draft)
 13. Click **Publish** to deploy
 
-### Server prerequisite for AI generation
+### Optional: server cron for more reliable generation
 
-On shared hosts where `wp-cron.php` is unreliable, add an OS-level cron that hits it every minute:
+This step is **not required**. AI generation works out of the box with WordPress's default WP-Cron — no server configuration is needed.
+
+On some shared hosts, however, `wp-cron.php` can be unreliable or throttled, which may slow generation down or cause it to stall. If you run into that, adding an OS-level cron job that hits `wp-cron.php` every minute is **recommended (but still optional)**:
 
 ```bash
 * * * * * wget -q -O - https://your-site.tld/wp-cron.php?doing_wp_cron > /dev/null 2>&1
 ```
+
+Without this cron job, simply visiting any front-end page of your site also triggers WP-Cron.
 
 ---
 
