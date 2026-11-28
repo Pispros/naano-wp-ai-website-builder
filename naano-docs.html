@@ -880,7 +880,8 @@
                 animation: bounce 1.8s ease-in-out infinite;
             }
             .demo-recycle__btn--duplicate {
-                right: -52px;
+                right: -14px;
+                top: 22px;
                 background: #10b981;
                 color: #fff;
                 animation-delay: 0.3s;
@@ -2993,16 +2994,17 @@ event.<span class="c-fn">preventDefault</span>();      <span class="c-cm">// nee
                         <span class="demo-recycle__caption" data-lang="en"
                             >When the cursor is over an element, a small amber ♻
                             button appears at its top-right corner with a green
-                            ⧉ duplicate button right next to it. Click ♻ to open
-                            the widget picker, or ⧉ to clone the element after
-                            itself.</span
+                            ⧉ duplicate button directly below it. Click ♻ to
+                            open the widget picker, or ⧉ to clone the element
+                            after itself.</span
                         >
                         <span class="demo-recycle__caption" data-lang="fr"
                             >Quand le curseur survole un élément, un petit
                             bouton ♻ ambré apparaît dans son coin supérieur
-                            droit, avec un bouton ⧉ vert juste à côté. Cliquez
-                            sur ♻ pour ouvrir le sélecteur de widget, ou sur ⧉
-                            pour cloner l'élément juste après lui.</span
+                            droit, avec un bouton ⧉ vert juste en dessous.
+                            Cliquez sur ♻ pour ouvrir le sélecteur de widget,
+                            ou sur ⧉ pour cloner l'élément juste après
+                            lui.</span
                         >
                     </div>
 
@@ -3070,11 +3072,11 @@ event.<span class="c-fn">preventDefault</span>();      <span class="c-cm">// nee
                     <h3 data-lang="en">The duplicate button</h3>
                     <h3 data-lang="fr">Le bouton ⧉</h3>
                     <p data-lang="en">
-                        A green ⧉ button sits immediately to the right of the ♻
-                        button. Click it to clone the hovered element and insert
-                        the copy right after the original in the same parent
-                        (the next sibling), so it lands to its right in
-                        flex/row layouts. Builder-only attributes
+                        A green ⧉ button sits immediately below the ♻ button.
+                        Click it to clone the hovered element and insert the
+                        copy right after the original in the same parent (the
+                        next sibling), so it lands to its right in flex/row
+                        layouts. Builder-only attributes
                         (<code>contenteditable</code>,
                         <code>data-naano-el</code>, hover/selection classes) and
                         duplicated <code>id</code>s are stripped from the copy;
@@ -3083,9 +3085,9 @@ event.<span class="c-fn">preventDefault</span>();      <span class="c-cm">// nee
                         is hidden for custom-HTML section wrappers.
                     </p>
                     <p data-lang="fr">
-                        Un bouton ⧉ vert est placé immédiatement à droite du
-                        bouton ♻. Cliquez dessus pour cloner l'élément survolé et
-                        insérer la copie juste après l'original dans le même
+                        Un bouton ⧉ vert est placé immédiatement en dessous du
+                        bouton ♻. Cliquez dessus pour cloner l'élément survolé
+                        et insérer la copie juste après l'original dans le même
                         parent (le frère suivant), ce qui la place à sa droite
                         dans les mises en page flex/row. Les attributs internes
                         du builder (<code>contenteditable</code>,

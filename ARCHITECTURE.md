@@ -1,6 +1,6 @@
 # Naano AI Website Builder Plugin Architecture
 
-> **Version**: 2.5.0
+> **Version**: 2.5.1
 > **License**: GPL-2.0-or-later  
 > **Author**: Naano
 
@@ -659,6 +659,6 @@ Pull requests are welcome. Please open an issue first for major changes.
 
 ---
 
-**Version**: 2.5.0
+**Version**: 2.5.1
 **License**: GPL-2.0-or-later  
 **Documentation**: https://github.com/Pispros/naano-wp-ai-website-builder

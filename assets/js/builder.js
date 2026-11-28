@@ -2833,8 +2833,8 @@
         // section's "+" anchor at the top-center edge.
         '+".naano-el-recycle-btn{position:fixed;width:28px;height:28px;border-radius:50%;background:#f59e0b;color:#fff;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.3);cursor:pointer;font:600 14px/1 system-ui,-apple-system,sans-serif;display:none;align-items:center;justify-content:center;z-index:2147483645;transform:translate(-50%,-50%);padding:0;user-select:none;pointer-events:auto;transition:background 0.12s,transform 0.12s;}"',
         '+".naano-el-recycle-btn:hover{background:#d97706;transform:translate(-50%,-50%) scale(1.12);}"',
-        // Floating "⧉" duplicate button, rendered immediately to the right
-        // of the recycle button. Duplicating inserts a copy of the hovered
+        // Floating "⧉" duplicate button, stacked immediately below the
+        // recycle button. Duplicating inserts a copy of the hovered
         // element right after it in the DOM (sequential next sibling).
         '+".naano-el-duplicate-btn{position:fixed;width:28px;height:28px;border-radius:50%;background:#10b981;color:#fff;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.3);cursor:pointer;font:600 14px/1 system-ui,-apple-system,sans-serif;display:none;align-items:center;justify-content:center;z-index:2147483645;transform:translate(-50%,-50%);padding:0;user-select:none;pointer-events:auto;transition:background 0.12s,transform 0.12s;}"',
         '+".naano-el-duplicate-btn:hover{background:#059669;transform:translate(-50%,-50%) scale(1.12);}";',
@@ -2907,22 +2907,22 @@
         "  if(!hoverElForRecycle||!hoverElForRecycle.isConnected){",
         '    recycleBtn.style.display="none";duplicateBtn.style.display="none";return;',
         "  }",
-        // position:fixed → use getBoundingClientRect() directly. Anchor the
-        // pair at the top-right of the element, then clamp the whole pair
-        // inside the viewport so both buttons stay clickable even when an
-        // element extends past the visible area.
+        // position:fixed → use getBoundingClientRect() directly. Stack the
+        // pair at the top-right of the element (♻ on top, ⧉ below), then
+        // clamp the whole pair inside the viewport so both buttons stay
+        // clickable even when an element extends past the visible area.
         "  var r=hoverElForRecycle.getBoundingClientRect();",
         "  var half=14;var pad=6;var step=34;",
         "  var x=r.right;var y=r.top;",
         "  var vw=window.innerWidth||document.documentElement.clientWidth;",
         "  var vh=window.innerHeight||document.documentElement.clientHeight;",
-        "  var maxX=Math.max(half+pad,vw-half-pad-step);",
-        "  x=Math.min(Math.max(x,half+pad),maxX);",
-        "  y=Math.min(Math.max(y,half+pad),vh-half-pad);",
+        "  x=Math.min(Math.max(x,half+pad),vw-half-pad);",
+        "  var maxY=Math.max(half+pad,vh-half-pad-step);",
+        "  y=Math.min(Math.max(y,half+pad),maxY);",
         '  recycleBtn.style.left=x+"px";',
-        '  duplicateBtn.style.left=(x+step)+"px";',
+        '  duplicateBtn.style.left=x+"px";',
         '  recycleBtn.style.top=y+"px";',
-        '  duplicateBtn.style.top=y+"px";',
+        '  duplicateBtn.style.top=(y+step)+"px";',
         '  recycleBtn.style.display="flex";',
         // A custom-HTML wrapper IS the [data-section] node itself, so
         // there's nothing meaningful to clone without duplicating the

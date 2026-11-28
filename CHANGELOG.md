@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.5.1] - 2026-11-28
+
+### Changed
+
+- **⧉ duplicate button placement** — The green duplicate button now stacks directly below the ♻ recycle button instead of sitting to its right, matching the requested inspector layout. The pair stays clamped inside the viewport.
+
+---
+
 ## [2.5.0] - 2026-11-28
 
 ### Added

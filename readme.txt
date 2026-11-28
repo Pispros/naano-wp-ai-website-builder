@@ -4,7 +4,7 @@ Tags: ai, website builder, claude, gemini, page builder
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.5.0
+Stable tag: 2.5.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -147,6 +147,9 @@ For each service below we list: what the service is, what data is sent, when it 
 No data is sent to any of these services without an explicit user action (clicking a builder button while a corresponding API key is configured). The plugin does not phone home, does not collect telemetry, and does not contact any Naano- or developer-controlled server.
 
 == Changelog ==
+
+= 2.5.1 =
+* Changed: the green ⧉ duplicate button now stacks directly below the ♻ recycle button instead of sitting to its right. The pair remains clamped inside the viewport.
 
 = 2.5.0 =
 * Added: an Elementor-style Navigator panel listing every section and its internal element hierarchy. Drag rows to reorder sections or move elements before/after siblings and into compatible containers, including across sections. Changes flow through the same dirty-section / Save changes pipeline.
