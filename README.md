@@ -31,34 +31,34 @@
 
 ### AI Generation
 
-- 🧩 **Section-based generation** — describe your site, pick sections, and generate a complete page in one shot
-- ✏️ **Per-section refinement** — refine any section independently with natural-language instructions
-- ➕ **Add new sections** — generate additional sections on an existing page at any time
-- 🔄 **Drag-and-drop reordering** — reorder sections visually
-- 🗑️ **Delete sections** — remove any section from the page
+- **Section-based generation** — describe your site, pick sections, and generate a complete page in one shot
+- **Per-section refinement** — refine any section independently with natural-language instructions
+- **Add new sections** — generate additional sections on an existing page at any time
+- **Drag-and-drop reordering** — reorder sections visually
+- **Delete sections** — remove any section from the page
 
 ### Visual Builder
 
-- 🖥️ **Live preview iframe** — see your changes instantly in a sandboxed preview panel
-- 📱 **Responsive viewports** — toggle between Desktop (100%), Tablet (768 px) and Mobile (375 px)
-- 🖱️ **Click-to-edit** — click any element to open the floating Element Editor
-- ♻ **Recycle button** (2.3.1+) — swap any element for a Text or Image widget
-- ⧉ **Duplicate button** (2.4.0+) — clone any hovered element right after itself
-- 🧭 **Navigator panel** (2.5.0+) — Elementor-style hierarchy with drag-and-drop for sections and internal elements
-- 🟢 **JS tab on buttons** (2.3.2+) — attach click handlers directly from the panel
-- 🎨 **Style/Spacing/Classes/Link tabs** — full editing controls
-- 💅 **Global CSS** — page-level CSS that survives regenerations
-- 🩹 **Failed sections with Retry** — retry individual sections that failed
+- **Live preview iframe** — see your changes instantly in a sandboxed preview panel
+- **Responsive viewports** — toggle between Desktop (100%), Tablet (768 px) and Mobile (375 px)
+- **Click-to-edit** — click any element to open the floating Element Editor
+- **Recycle button** (2.3.1+) — swap any element for a Text or Image widget
+- **Duplicate button** (2.4.0+) — clone any hovered element right after itself
+- **Navigator panel** (2.5.0+) — Elementor-style hierarchy with drag-and-drop for sections and internal elements
+- **JS tab on buttons** (2.3.2+) — attach click handlers directly from the panel
+- **Style/Spacing/Classes/Link tabs** — full editing controls
+- **Global CSS** — page-level CSS that survives regenerations
+- **Failed sections with Retry** — retry individual sections that failed
 
 ### Multi-LLM Support
 
-- 🤖 **Claude**, **Gemini**, **OpenAI**, **Kimi**, **DeepSeek**
+- **Claude**, **Gemini**, **OpenAI**, **Kimi**, **DeepSeek**
 
 ### Security & Performance
 
-- 🔒 HTML sanitization (scripts, events, URIs stripped)
-- 🔑 Nonce-protected AJAX
-- 📦 Token-optimized payloads (hash placeholders, minification, history trimming)
+- HTML sanitization (scripts, events, URIs stripped)
+- Nonce-protected AJAX
+- Token-optimized payloads (hash placeholders, minification, history trimming)
 
 ---
 
@@ -142,7 +142,7 @@ After updating, **hard-reload** the builder page (`Cmd/Ctrl + Shift + R`) to fet
 6. Go to **Naano AI Builder → AI Pages** → **Create New Page with AI**
 7. Enter page name/description, select sections, click **Generate Full Website**
 8. Click any element in the preview to open the **Element Editor**
-9. Hover elements to see the **♻ recycle** and **⧉ duplicate** buttons
+9. Hover elements to see the **Recycle** and **Duplicate** buttons
 10. Open the **Navigator** to view the page hierarchy and drag rows to reorder sections or internal elements
 11. Use **Global CSS** textarea for page-wide styles
 12. Click **Save changes** to persist edits (draft)
