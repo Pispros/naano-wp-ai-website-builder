@@ -47,6 +47,7 @@ class Naano_LLM_DeepSeek implements Naano_LLM_Provider_Interface
         string $system_prompt,
         array $messages,
         array $images = [],
+        array $options = [],
     ): string {
         Naano_LLM_Utils::prepare_long_running_request();
 
@@ -73,6 +74,52 @@ class Naano_LLM_DeepSeek implements Naano_LLM_Provider_Interface
         }
 
         return (string) $text;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function prewarm_prompt(
+        string $system_prompt,
+        array $options = [],
+    ): array {
+        Naano_LLM_Utils::prepare_long_running_request();
+
+        $payload = [
+            "model" => $this->model,
+            "max_tokens" => 8,
+            "messages" => [
+                ["role" => "system", "content" => $system_prompt],
+                ["role" => "user", "content" => "warmup"],
+            ],
+            "temperature" => 0.6,
+        ];
+
+        try {
+            $response = $this->request($payload);
+            $usage = is_array($response["usage"] ?? null)
+                ? $response["usage"]
+                : [];
+            $cached = (int) ($usage["prompt_cache_hit_tokens"] ?? 0);
+            $message = $cached > 0
+                ? sprintf(
+                    "DeepSeek prompt cache primed (%d cached tokens reported).",
+                    $cached,
+                )
+                : "DeepSeek warmup sent (disk prefix cache is best-effort).";
+            return [
+                "success" => true,
+                "provider" => "deepseek",
+                "message" => $message,
+                "usage" => $usage,
+            ];
+        } catch (\Throwable $e) {
+            return [
+                "success" => false,
+                "provider" => "deepseek",
+                "message" => $e->getMessage(),
+            ];
+        }
     }
 
     /**

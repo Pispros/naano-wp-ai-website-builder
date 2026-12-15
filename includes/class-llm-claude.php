@@ -46,6 +46,7 @@ class Naano_LLM_Claude implements Naano_LLM_Provider_Interface
         string $system_prompt,
         array $messages,
         array $images = [],
+        array $options = [],
     ): string {
         Naano_LLM_Utils::prepare_long_running_request();
 
@@ -56,11 +57,28 @@ class Naano_LLM_Claude implements Naano_LLM_Provider_Interface
             "model" => $this->model,
             "max_tokens" => self::MAX_TOKENS,
             "temperature" => 1,
-            "system" => $system_prompt,
+            "system" => $this->build_system_payload(
+                $system_prompt,
+                $options,
+            ),
             "messages" => $built_messages,
         ];
 
-        $response = $this->request($payload);
+        try {
+            $response = $this->request($payload);
+        } catch (\Throwable $e) {
+            // If the API rejects a prompt-caching field, retry once with a
+            // plain system string so generation is never blocked.
+            if (
+                is_array($payload["system"] ?? null) &&
+                preg_match('/cache|ttl|prompt.caching/i', $e->getMessage())
+            ) {
+                $payload["system"] = $system_prompt;
+                $response = $this->request($payload);
+            } else {
+                throw $e;
+            }
+        }
 
         if (isset($response["content"][0]["text"])) {
             return (string) $response["content"][0]["text"];
@@ -70,6 +88,61 @@ class Naano_LLM_Claude implements Naano_LLM_Provider_Interface
             "Unexpected Claude response structure: " .
                 wp_json_encode($response),
         );
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function prewarm_prompt(
+        string $system_prompt,
+        array $options = [],
+    ): array {
+        Naano_LLM_Utils::prepare_long_running_request();
+
+        $cache_control = ["type" => "ephemeral"];
+        $ttl = (string) ($options["cache_ttl"] ?? "");
+        if ($ttl === "5m" || $ttl === "1h") {
+            $cache_control["ttl"] = $ttl;
+        }
+
+        $payload = [
+            "model" => $this->model,
+            "max_tokens" => 0,
+            "system" => [
+                [
+                    "type" => "text",
+                    "text" => $system_prompt,
+                    "cache_control" => $cache_control,
+                ],
+            ],
+            "messages" => [["role" => "user", "content" => "warmup"]],
+        ];
+
+        try {
+            $response = $this->request($payload);
+            $usage = is_array($response["usage"] ?? null)
+                ? $response["usage"]
+                : [];
+            $cache_created = (int) ($usage["cache_creation_input_tokens"] ?? 0);
+            $message = $cache_created > 0
+                ? sprintf(
+                    "Claude prompt cache prewarmed (%d tokens written).",
+                    $cache_created,
+                )
+                : "Claude prompt cache prewarm completed.";
+            return [
+                "success" => true,
+                "provider" => "claude",
+                "message" => $message,
+                "usage" => $usage,
+            ];
+        } catch (\Throwable $e) {
+            return [
+                "success" => false,
+                "provider" => "claude",
+                "message" => $e->getMessage(),
+            ];
+        }
     }
 
     /**
@@ -101,6 +174,43 @@ class Naano_LLM_Claude implements Naano_LLM_Provider_Interface
     // -------------------------------------------------------------------------
     // Private helpers
     // -------------------------------------------------------------------------
+
+    /**
+     * Build the Anthropic "system" payload. When a static prefix is supplied,
+     * split it into a cached block (cache_control) and a dynamic suffix.
+     *
+     * @param string $system_prompt Full system prompt.
+     * @param array  $options       Request options.
+     * @return string|array
+     */
+    private function build_system_payload(
+        string $system_prompt,
+        array $options,
+    ): string|array {
+        $static = (string) ($options["static_system"] ?? "");
+        if ($static === "" || !str_starts_with($system_prompt, $static)) {
+            return $system_prompt;
+        }
+
+        $cache_control = ["type" => "ephemeral"];
+        $ttl = (string) ($options["cache_ttl"] ?? "");
+        if ($ttl === "5m" || $ttl === "1h") {
+            $cache_control["ttl"] = $ttl;
+        }
+
+        $blocks = [
+            [
+                "type" => "text",
+                "text" => $static,
+                "cache_control" => $cache_control,
+            ],
+        ];
+        $rest = ltrim(substr($system_prompt, strlen($static)));
+        if ($rest !== "") {
+            $blocks[] = ["type" => "text", "text" => $rest];
+        }
+        return $blocks;
+    }
 
     /**
      * Build the messages array, injecting images as base64 content blocks.

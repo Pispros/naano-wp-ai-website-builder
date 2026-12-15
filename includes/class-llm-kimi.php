@@ -54,6 +54,7 @@ class Naano_LLM_Kimi implements Naano_LLM_Provider_Interface
         string $system_prompt,
         array $messages,
         array $images = [],
+        array $options = [],
     ): string {
         Naano_LLM_Utils::prepare_long_running_request();
 
@@ -75,7 +76,33 @@ class Naano_LLM_Kimi implements Naano_LLM_Provider_Interface
             $payload["temperature"] = 0.6;
         }
 
-        $response = $this->request($payload);
+        // Explicitly request implicit context caching with the configured TTL
+        // when skills are active (the static system prefix is cacheable).
+        $ttl = (string) ($options["cache_ttl"] ?? "");
+        if (
+            ($ttl === "5m" || $ttl === "1h") &&
+            stripos($this->model, "kimi-k3") !== false
+        ) {
+            $payload["prompt_cache_options"] = [
+                "mode" => "implicit",
+                "ttl" => $ttl,
+            ];
+        }
+
+        try {
+            $response = $this->request($payload);
+        } catch (\Throwable $e) {
+            // Retry once without prompt_cache_options if this model rejects it.
+            if (
+                isset($payload["prompt_cache_options"]) &&
+                preg_match('/cache/i', $e->getMessage())
+            ) {
+                unset($payload["prompt_cache_options"]);
+                $response = $this->request($payload);
+            } else {
+                throw $e;
+            }
+        }
 
         $text = $response["choices"][0]["message"]["content"] ?? null;
         if (null === $text) {
@@ -86,6 +113,65 @@ class Naano_LLM_Kimi implements Naano_LLM_Provider_Interface
         }
 
         return (string) $text;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function prewarm_prompt(
+        string $system_prompt,
+        array $options = [],
+    ): array {
+        Naano_LLM_Utils::prepare_long_running_request();
+
+        $ttl = (string) ($options["cache_ttl"] ?? "1h");
+        if ($ttl !== "5m" && $ttl !== "1h") {
+            $ttl = "1h";
+        }
+
+        $payload = [
+            "model" => $this->model,
+            "max_completion_tokens" => 8,
+            "messages" => [
+                ["role" => "system", "content" => $system_prompt],
+                ["role" => "user", "content" => "warmup"],
+            ],
+        ];
+        if (stripos($this->model, "kimi-k3") !== false) {
+            $payload["temperature"] = 1;
+            $payload["prompt_cache_options"] = [
+                "mode" => "implicit",
+                "ttl" => $ttl,
+            ];
+        } elseif (stripos($this->model, "kimi-k2.5") === false) {
+            $payload["temperature"] = 0.6;
+        }
+
+        try {
+            $response = $this->request($payload);
+            $usage = is_array($response["usage"] ?? null)
+                ? $response["usage"]
+                : [];
+            $cached = (int) ($usage["prompt_tokens_details"]["cached_tokens"] ?? 0);
+            $message = $cached > 0
+                ? sprintf(
+                    "Kimi context cache primed (%d cached tokens reported).",
+                    $cached,
+                )
+                : "Kimi warmup sent (context caching is best-effort).";
+            return [
+                "success" => true,
+                "provider" => "kimi",
+                "message" => $message,
+                "usage" => $usage,
+            ];
+        } catch (\Throwable $e) {
+            return [
+                "success" => false,
+                "provider" => "kimi",
+                "message" => $e->getMessage(),
+            ];
+        }
     }
 
     /**

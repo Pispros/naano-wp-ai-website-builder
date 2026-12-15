@@ -451,6 +451,8 @@ class Naano_Prompt_Builder
         "Every section should feel intentionally designed,\n" .
         "production-ready, and visually refined.\n" .
         "\n" .
+        "{skills_block}\n" .
+        "\n" .
         "{variables_block}\n" .
         "\n" .
         "{references_block}\n" .
@@ -491,21 +493,78 @@ class Naano_Prompt_Builder
      */
     public function build_system_prompt(): string
     {
+        $parts = $this->build_system_prompt_parts();
+        if ($parts["dynamic"] === "") {
+            return $parts["static"];
+        }
+        return $parts["static"] . "\n\n" . $parts["dynamic"];
+    }
+
+    /**
+     * Build the system prompt as two parts:
+     *  - static: base instructions + installed skills (cacheable prefix)
+     *  - dynamic: variables, references and custom prompt (per-page)
+     *
+     * @return array{static:string,dynamic:string}
+     */
+    public function build_system_prompt_parts(): array
+    {
         $vars_block = $this->build_variables_block();
         $refs_block = $this->build_references_block();
         $custom_block = $this->build_custom_prompt_block();
+        $skills_block = $this->build_skills_block();
 
-        $prompt = str_replace(
+        $static = str_replace(
             [
                 "{variables_block}",
                 "{references_block}",
                 "{custom_prompt_block}",
             ],
-            [$vars_block, $refs_block, $custom_block],
+            ["", "", ""],
             $this->base_system_prompt,
         );
+        // Replace the skills placeholder last so literal placeholders inside a
+        // skill document are never accidental replacements.
+        $static = str_replace("{skills_block}", $skills_block, $static);
+        $static = rtrim((string) $static);
 
-        return (string) apply_filters("naano_system_prompt", $prompt);
+        $dynamic_parts = [];
+        foreach ([$vars_block, $refs_block, $custom_block] as $block) {
+            if (trim($block) !== "") {
+                $dynamic_parts[] = $block;
+            }
+        }
+        $dynamic = implode("\n\n", $dynamic_parts);
+
+        $full = $dynamic !== "" ? $static . "\n\n" . $dynamic : $static;
+        $filtered = (string) apply_filters("naano_system_prompt", $full);
+        if ($filtered !== $full) {
+            return ["static" => $filtered, "dynamic" => ""];
+        }
+
+        return ["static" => $static, "dynamic" => $dynamic];
+    }
+
+    /**
+     * Build the stable skills block from enabled uploaded skills.
+     */
+    private function build_skills_block(): string
+    {
+        if (!class_exists("Naano_Skills_Manager")) {
+            return "";
+        }
+        return (string) Naano_Skills_Manager::build_prompt_block();
+    }
+
+    /**
+     * Build per-request reference excerpts from active skills.
+     */
+    private function build_skill_retrieval_block(string $query): string
+    {
+        if (!class_exists("Naano_Skills_Manager")) {
+            return "";
+        }
+        return (string) Naano_Skills_Manager::get_retrieval_context($query);
     }
 
     /**
@@ -573,6 +632,9 @@ class Naano_Prompt_Builder
         array $section_types,
     ): string {
         $section_list = implode(", ", $section_types);
+        $skill_context = $this->build_skill_retrieval_block(
+            trim($description . " " . $section_list),
+        );
 
         $pages_block = "";
         if (!empty($this->site_pages)) {
@@ -811,7 +873,8 @@ class Naano_Prompt_Builder
                 "\n" .
                 "Every section should feel custom-designed,\n" .
                 "high-end, and ready for real-world production use.\n" .
-                "\n";
+                "\n" .
+                ($skill_context !== "" ? "\n" . $skill_context . "\n" : "");
     }
 
     /**
@@ -827,6 +890,9 @@ class Naano_Prompt_Builder
         string $instruction,
         string $compressed_context,
     ): string {
+        $skill_context = $this->build_skill_retrieval_block(
+            trim($instruction . " " . $section_id),
+        );
         $assets_block = $this->build_assets_block();
         $redirects_block = $this->build_redirects_block();
         $refs_block = $this->build_references_block();
@@ -1067,7 +1133,8 @@ class Naano_Prompt_Builder
                 "layout harmony,\n" .
                 "responsive polish,\n" .
                 "and clean professional frontend quality.\n" .
-                "\n";
+                "\n" .
+                ($skill_context !== "" ? "\n" . $skill_context . "\n" : "");
     }
 
     /**
@@ -1086,6 +1153,9 @@ class Naano_Prompt_Builder
         string $section_type,
     ): string {
         $section_id = sanitize_title($section_type);
+        $skill_context = $this->build_skill_retrieval_block(
+            trim($description . " " . $section_type),
+        );
 
         $pages_block = "";
 
@@ -1336,7 +1406,8 @@ class Naano_Prompt_Builder
                 "\n" .
                 "The final result should feel intentionally designed,\n" .
                 "high-end, and ready for real-world production use.\n" .
-                "\n";
+                "\n" .
+                ($skill_context !== "" ? "\n" . $skill_context . "\n" : "");
     }
 
     // -------------------------------------------------------------------------

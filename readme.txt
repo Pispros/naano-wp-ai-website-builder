@@ -4,7 +4,7 @@ Tags: ai, website builder, claude, gemini, page builder
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.5.1
+Stable tag: 3.0.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,6 +26,7 @@ You bring your own API key (Claude, Gemini, OpenAI, or Kimi). The plugin does no
 * Responsive preview (desktop / tablet / mobile)
 * Export as HTML, copy to clipboard, or save as a WordPress draft page
 * Pure PHP with cURL — no Node.js, no build step, no webpack
+* Upload Agent Skills (.zip with SKILL.md, references, assets) with chunked upload, deterministic + optional AI compilation, on-demand reference retrieval, and automatic provider prompt-cache prewarming for token savings across turns
 
 **How it works:**
 
@@ -147,6 +148,20 @@ For each service below we list: what the service is, what data is sent, when it 
 No data is sent to any of these services without an explicit user action (clicking a builder button while a corresponding API key is configured). The plugin does not phone home, does not collect telemetry, and does not contact any Naano- or developer-controlled server.
 
 == Changelog ==
+
+= 3.0.1 =
+* Added: non-blocking skill validation warnings (missing SKILL.md, invalid/missing frontmatter name or description, instruction body > 500 lines, condensed body) plus clearer script/tooling warnings.
+* Changed: skill limits aligned with common provider conventions — 64 MiB ZIP, 128 MiB uncompressed, 500 files, 25 MiB per file (filterable; new naano_skill_max_file_bytes). `.skill` archives accepted alongside `.zip`.
+* Changed: `.mjs`/`.cjs` code files outside technical folders are indexed as retrievable code references; technical folders and executable/tooling extensions stay private and never sent to the LLM.
+* Changed: OpenAI requests send a stable prompt_cache_key derived from the static skill prefix/model when skills are active (safe fallback if rejected).
+* Changed: Skills settings description now documents expected archive layout, compilation/caching behavior, limits and trusted-sources security warning.
+
+= 3.0.0 =
+* Added: Skills tab to upload .zip Agent Skills archives (instructions + references/, scripts/, assets/). SKILL.md is recommended but README.md, instructions.md, guide.md, index.md, main.md or top-level markdown/text files are also detected; YAML frontmatter is optional. Chunked upload supports large archives regardless of server upload limits.
+* Added: deterministic skill compilation (safe ZIP validation, markdown cleanup/condensation, reference chunk indexing, asset URL manifest, generic script/boilerplate classification: source-code extensions anywhere plus common technical folders (`scripts/`, `tools/`, `build/`, `tests/`, `fixtures/`…) kept private, standard LICENSE/NOTICE/CHANGELOG/LICENSES ignored, references over 64 KB indexed as outline only) plus optional one-time AI compression.
+* Added: skills injected into the system prompt via a cacheable {skills_block}; relevant reference excerpts are retrieved locally and added to user messages. Assets are served by URL, never inlined; scripts are never executed or sent to the LLM.
+* Added: provider prompt caching and automatic prewarm after upload — Claude explicit cache_control (1h default TTL), Kimi implicit prompt_cache_options, automatic prefix caching for OpenAI/Gemini/DeepSeek. Manual “Prewarm prompt cache now” button included.
+* Changed: version 3.0.0. Without uploaded/active skills the generation flow and prompts are unchanged.
 
 = 2.5.1 =
 * Changed: the green ⧉ duplicate button now stacks directly below the ♻ recycle button instead of sitting to its right. The pair remains clamped inside the viewport.

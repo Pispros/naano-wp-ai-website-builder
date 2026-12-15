@@ -752,6 +752,38 @@ class Naano_Admin_Page
                         "Connected!",
                         "naano-ai-website-builder",
                     ),
+                    "skillsSelectFile" => __(
+                        "Please select a .zip or .skill skill archive.",
+                        "naano-ai-website-builder",
+                    ),
+                    "skillsUploading" => __(
+                        "Uploading archive…",
+                        "naano-ai-website-builder",
+                    ),
+                    "skillsProcessing" => __(
+                        "Extracting and compiling skill…",
+                        "naano-ai-website-builder",
+                    ),
+                    "skillsCompressing" => __(
+                        "Compressing skill with AI…",
+                        "naano-ai-website-builder",
+                    ),
+                    "skillsPrewarming" => __(
+                        "Prewarming provider prompt cache…",
+                        "naano-ai-website-builder",
+                    ),
+                    "skillsDone" => __(
+                        "Skill ready.",
+                        "naano-ai-website-builder",
+                    ),
+                    "skillsConfirmDelete" => __(
+                        "Delete this skill and all its files?",
+                        "naano-ai-website-builder",
+                    ),
+                    "skillsToggleFailed" => __(
+                        "Could not update skill.",
+                        "naano-ai-website-builder",
+                    ),
                 ],
             ]);
         }

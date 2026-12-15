@@ -4,7 +4,7 @@
 
 ![WordPress](https://img.shields.io/badge/WordPress-6.0%2B-blue?logo=wordpress)
 ![PHP](https://img.shields.io/badge/PHP-8.1%2B-777BB4?logo=php)
-![Version](https://img.shields.io/badge/Version-2.5.1-9A3412)
+![Version](https://img.shields.io/badge/Version-3.0.1-9A3412)
 ![License](https://img.shields.io/badge/License-GPL--2.0--or--later-green)
 
 [Documentation](https://github.com/Pispros/naano-wp-ai-website-builder) · [Download latest release](https://github.com/Pispros/naano-wp-ai-website-builder/releases) · [Changelog](CHANGELOG.md)
@@ -53,6 +53,15 @@
 ### Multi-LLM Support
 
 - **Claude**, **Gemini**, **OpenAI**, **Kimi**, **DeepSeek**
+
+### Skills & Prompt Caching (3.0.0+)
+
+- **Agent Skills archive upload** — upload `.zip` or `.skill` archives with instructions plus optional `references/`, `scripts/`, `library/` and `assets/` folders. Standard layout is a folder with `SKILL.md` (YAML frontmatter `name`/`description` + instructions); instructions are also detected from `README.md`, `instructions.md`, `guide.md`, `index.md`, `main.md` or top-level markdown/text files as a compatibility fallback. Non-blocking validation warnings are shown for missing `SKILL.md`, invalid frontmatter or oversized instruction bodies. Default limits: 64 MB archive, 128 MB uncompressed, 500 files, 25 MB per file
+- **Chunked upload** — large skill archives upload in chunks so low `upload_max_filesize` / `post_max_size` limits are not a blocker
+- **One-time compilation** — deterministic markdown cleanup/condensation + reference outline/chunk index + asset URL manifest, with optional AI compression pass after deterministic processing. Generic classification keeps executable/tooling extensions (`.sh`, `.py`, `.php`, …) and common technical folders (`scripts/`, `tools/`, `build/`, `tests/`, `fixtures/`…) private and never sent; web code references outside those folders (`.html`, `.css`, `.js`, `.mjs`, `.cjs`, `.json`, `.yaml`…) are indexed for retrieval; standard boilerplate (`LICENSE`, `NOTICE`, `CHANGELOG`, `LICENSES/`…) is ignored; reference files over 64 KB are indexed as outline + summary only
+- **Token-efficient injection** — compiled skill core + resource index go into the system prompt; relevant reference excerpts are retrieved locally per request into the user message; assets are served by URL (never inlined) and scripts are never executed or sent to the LLM
+- **Provider prompt caching** — when skills are active the static prefix is cacheable: Claude uses explicit `cache_control` breakpoints (1h TTL by default), Kimi uses implicit `prompt_cache_options`, OpenAI sends a stable `prompt_cache_key` derived from the static prefix/model alongside its automatic prefix cache, and Gemini / DeepSeek use their automatic prefix caches. The cache is pre-warmed automatically after upload and can be re-warmed from the Skills tab
+- **Zero overhead when unused** — with no active skills, the historical prompt and provider payloads are unchanged
 
 ### Security & Performance
 

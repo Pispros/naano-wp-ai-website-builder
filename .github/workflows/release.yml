@@ -1,0 +1,105 @@
+name: Create latest release
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-master
+  cancel-in-progress: true
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.1"
+          coverage: none
+
+      - name: Lint PHP files
+        run: |
+          set -e
+          find . -path ./.git -prune -o -path ./build -prune -o -name '*.php' -print0 \
+            | xargs -0 -n1 php -l
+
+      - name: Read plugin version
+        id: version
+        run: |
+          set -e
+          VERSION=$(sed -n 's/.*define("NAANO_VERSION", "\([^"]*\)");.*/\1/p' naano-ai-website-builder.php | head -n 1)
+          if [ -z "$VERSION" ]; then
+            VERSION=$(sed -n 's/^ \* Version:[[:space:]]*//p' naano-ai-website-builder.php | head -n 1 | tr -d '\r')
+          fi
+          if [ -z "$VERSION" ]; then
+            echo "Could not determine plugin version." >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Plugin version: $VERSION"
+
+      - name: Build plugin archive
+        run: |
+          set -e
+          rm -rf build
+          mkdir -p build/naano-ai-website-builder
+          rsync -a \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='build' \
+            --exclude='CLAUDE.md' \
+            --exclude='ARCHITECTURE.md' \
+            --exclude='naano-docs.html' \
+            ./ build/naano-ai-website-builder/
+          cd build
+          zip -rq ../naano-ai-website-builder.zip naano-ai-website-builder
+          cd ..
+          ls -lh naano-ai-website-builder.zip
+
+      - name: Build release notes
+        run: |
+          set -e
+          VERSION="${{ steps.version.outputs.version }}"
+          NOTES=$(awk -v ver="$VERSION" '
+            index($0, "## [" ver "]") == 1 { capture=1; next }
+            capture && index($0, "## [") == 1 { exit }
+            capture { print }
+          ' CHANGELOG.md)
+          if [ -z "$(printf '%s' "$NOTES" | tr -d '[:space:]')" ]; then
+            NOTES="Automated release from master for plugin version ${VERSION}."
+          fi
+          {
+            printf '%s\n\n' "$NOTES"
+            echo "**Full changelog:** https://github.com/${GITHUB_REPOSITORY}/blob/master/CHANGELOG.md"
+          } > release-notes.md
+
+      - name: Publish latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: main-release
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -e
+          TITLE="Naano AI Website Builder v${VERSION}"
+          # Rolling release: remove previous main-release/tag so the tag always
+          # points to the latest master commit while keeping the same URL.
+          gh release delete "$TAG" --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
+          git push origin ":refs/tags/$TAG" 2>/dev/null || true
+          gh release create "$TAG" naano-ai-website-builder.zip \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$TITLE" \
+            --notes-file release-notes.md \
+            --latest

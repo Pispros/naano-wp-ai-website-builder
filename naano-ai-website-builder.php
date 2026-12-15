@@ -3,7 +3,7 @@
  * Plugin Name: Naano AI Website Builder
  * Plugin URI:  https://wordpress.org/plugins/naano-ai-website-builder/
  * Description: AI-powered section-by-section website builder using Claude, Gemini, OpenAI, Kimi, or DeepSeek. Pure PHP — no external backend needed.
- * Version:     2.5.1
+ * Version:     3.0.1
  * Author:      Naano
  * Author URI:  https://github.com/Pispros
  * License:     GPL-2.0-or-later
@@ -18,7 +18,7 @@ if (!defined("ABSPATH")) {
     exit();
 }
 
-define("NAANO_VERSION", "2.5.1");
+define("NAANO_VERSION", "3.0.1");
 define("NAANO_PLUGIN_DIR", plugin_dir_path(__FILE__));
 define("NAANO_PLUGIN_URL", plugin_dir_url(__FILE__));
 define("NAANO_PLUGIN_BASENAME", plugin_basename(__FILE__));
@@ -132,6 +132,8 @@ require_once NAANO_PLUGIN_DIR . "includes/class-llm-openai.php";
 require_once NAANO_PLUGIN_DIR . "includes/class-llm-deepseek.php";
 require_once NAANO_PLUGIN_DIR . "includes/class-llm-router.php";
 require_once NAANO_PLUGIN_DIR . "includes/class-llm-utils.php";
+require_once NAANO_PLUGIN_DIR . "includes/class-skill-compiler.php";
+require_once NAANO_PLUGIN_DIR . "includes/class-skills-manager.php";
 require_once NAANO_PLUGIN_DIR . "includes/class-payload-compressor.php";
 require_once NAANO_PLUGIN_DIR . "includes/class-html-sanitizer.php";
 require_once NAANO_PLUGIN_DIR . "includes/class-prompt-builder.php";

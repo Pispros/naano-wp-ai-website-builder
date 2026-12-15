@@ -41,6 +41,7 @@ class Naano_LLM_OpenAI implements Naano_LLM_Provider_Interface
         string $system_prompt,
         array $messages,
         array $images = [],
+        array $options = [],
     ): string {
         Naano_LLM_Utils::prepare_long_running_request();
 
@@ -54,6 +55,13 @@ class Naano_LLM_OpenAI implements Naano_LLM_Provider_Interface
             "max_completion_tokens" => self::MAX_TOKENS,
             "messages" => $all_messages,
         ];
+
+        $static = (string) ($options["static_system"] ?? "");
+        if ($static !== "") {
+            $payload["prompt_cache_key"] = $this->build_prompt_cache_key(
+                $static,
+            );
+        }
 
         $is_reasoning_model = $this->is_reasoning_model($this->model);
 
@@ -91,7 +99,24 @@ class Naano_LLM_OpenAI implements Naano_LLM_Provider_Interface
             $payload["verbosity"] = "medium";
         }
 
-        $response = $this->request($payload);
+        try {
+            $response = $this->request($payload);
+        } catch (\Throwable $e) {
+            // Some gateways/legacy models may reject prompt_cache_key;
+            // retry once without it so generation is never blocked.
+            if (
+                isset($payload["prompt_cache_key"]) &&
+                preg_match(
+                    '/prompt_cache_key|cache.?key|unsupported|unknown (parameter|field)/i',
+                    $e->getMessage(),
+                )
+            ) {
+                unset($payload["prompt_cache_key"]);
+                $response = $this->request($payload);
+            } else {
+                throw $e;
+            }
+        }
 
         $text = $response["choices"][0]["message"]["content"] ?? null;
         if (null === $text) {
@@ -102,6 +127,64 @@ class Naano_LLM_OpenAI implements Naano_LLM_Provider_Interface
         }
 
         return (string) $text;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function prewarm_prompt(
+        string $system_prompt,
+        array $options = [],
+    ): array {
+        Naano_LLM_Utils::prepare_long_running_request();
+
+        $payload = [
+            "model" => $this->model,
+            "max_completion_tokens" => 64,
+            "messages" => [
+                ["role" => "system", "content" => $system_prompt],
+                ["role" => "user", "content" => "warmup"],
+            ],
+            "prompt_cache_key" => $this->build_prompt_cache_key(
+                $system_prompt,
+            ),
+        ];
+
+        $is_reasoning_model = $this->is_reasoning_model($this->model);
+        if (!$is_reasoning_model) {
+            $payload["temperature"] = 1;
+        } else {
+            $payload["reasoning_effort"] = $this->lowest_reasoning_effort(
+                $this->model,
+            );
+            $payload["verbosity"] = "medium";
+        }
+
+        try {
+            $response = $this->request($payload);
+            $usage = is_array($response["usage"] ?? null)
+                ? $response["usage"]
+                : [];
+            $cached = (int) ($usage["prompt_tokens_details"]["cached_tokens"] ?? 0);
+            $message = $cached > 0
+                ? sprintf(
+                    "OpenAI prompt cache primed (%d cached tokens reported).",
+                    $cached,
+                )
+                : "OpenAI warmup sent (automatic prompt cache is best-effort).";
+            return [
+                "success" => true,
+                "provider" => "openai",
+                "message" => $message,
+                "usage" => $usage,
+            ];
+        } catch (\Throwable $e) {
+            return [
+                "success" => false,
+                "provider" => "openai",
+                "message" => $e->getMessage(),
+            ];
+        }
     }
 
     /**
@@ -190,6 +273,15 @@ class Naano_LLM_OpenAI implements Naano_LLM_Provider_Interface
         }
 
         return "minimal";
+    }
+
+    /**
+     * Build a stable prompt-cache routing key from the static skill prefix.
+     */
+    private function build_prompt_cache_key(string $static_prefix): string
+    {
+        return "naano-skill-" .
+            substr(hash("sha256", $this->model . "|" . $static_prefix), 0, 32);
     }
 
     /**

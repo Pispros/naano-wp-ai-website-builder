@@ -691,9 +691,16 @@ class Naano_Job_Runner
                 $builder->set_nav_menu($nav_menu);
             }
 
-            $system = self::augment_system_with_design_rules(
-                $builder->build_system_prompt(),
-            );
+            $system_parts = self::get_system_prompt_parts($builder);
+            $system = $system_parts["full"];
+            $generate_options =
+                $system_parts["static"] !== "" &&
+                class_exists("Naano_Skills_Manager")
+                    ? [
+                        "static_system" => $system_parts["static"],
+                        "cache_ttl" => Naano_Skills_Manager::cache_ttl(),
+                    ]
+                    : [];
             $user_message = $builder->build_single_section_message(
                 $description,
                 $section_type,
@@ -721,7 +728,12 @@ class Naano_Job_Runner
 
                 $messages = [["role" => "user", "content" => $user_message]];
                 $llm_start = microtime(true);
-                $html = $router->generate($system, $messages, []);
+                $html = $router->generate(
+                    $system,
+                    $messages,
+                    [],
+                    $generate_options,
+                );
                 Naano_Job_Manager::log($job_id, [
                     "phase" => "generate_site:section_init_done",
                     "section_id" => $section_id,
@@ -767,7 +779,12 @@ class Naano_Job_Runner
                 ];
 
                 $llm_start = microtime(true);
-                $refined = $router->generate($system, $history, []);
+                $refined = $router->generate(
+                    $system,
+                    $history,
+                    [],
+                    $generate_options,
+                );
                 Naano_Job_Manager::log($job_id, [
                     "phase" => "generate_site:section_refine_done",
                     "section_id" => $section_id,
@@ -956,9 +973,16 @@ class Naano_Job_Runner
             }
 
             $conversation = new Naano_Conversation();
-            $system = self::augment_system_with_design_rules(
-                $builder->build_system_prompt(),
-            );
+            $system_parts = self::get_system_prompt_parts($builder);
+            $system = $system_parts["full"];
+            $generate_options =
+                $system_parts["static"] !== "" &&
+                class_exists("Naano_Skills_Manager")
+                    ? [
+                        "static_system" => $system_parts["static"],
+                        "cache_ttl" => Naano_Skills_Manager::cache_ttl(),
+                    ]
+                    : [];
             $history = $conversation->get_trimmed($page_id);
             $message = $builder->build_section_message(
                 $section_id,
@@ -971,7 +995,12 @@ class Naano_Job_Runner
 
             $router = self::build_router();
             $llm_start = microtime(true);
-            $html = $router->generate($system, $messages, $images);
+            $html = $router->generate(
+                $system,
+                $messages,
+                $images,
+                $generate_options,
+            );
             Naano_Job_Manager::log($job_id, [
                 "phase" => "update_section:init_done",
                 "elapsed_s" => round(microtime(true) - $llm_start, 2),
@@ -985,6 +1014,7 @@ class Naano_Job_Runner
                 "message" => $message,
                 "history" => $history,
                 "system" => $system,
+                "system_static" => $system_parts["static"],
             ]);
             return;
         }
@@ -995,6 +1025,14 @@ class Naano_Job_Runner
         $message = (string) ($state["message"] ?? "");
         $history = (array) ($state["history"] ?? []);
         $system = (string) ($state["system"] ?? "");
+        $system_static = (string) ($state["system_static"] ?? "");
+        $generate_options =
+            $system_static !== "" && class_exists("Naano_Skills_Manager")
+                ? [
+                    "static_system" => $system_static,
+                    "cache_ttl" => Naano_Skills_Manager::cache_ttl(),
+                ]
+                : [];
 
         if ($current_pass < $refine_passes && trim($current_html) !== "") {
             $next_pass = $current_pass + 1;
@@ -1019,7 +1057,12 @@ class Naano_Job_Runner
 
             $router = self::build_router();
             $llm_start = microtime(true);
-            $refined = $router->generate($system, $messages, []);
+            $refined = $router->generate(
+                $system,
+                $messages,
+                [],
+                $generate_options,
+            );
             Naano_Job_Manager::log($job_id, [
                 "phase" => "update_section:refine_done",
                 "section_id" => $section_id,
@@ -1314,9 +1357,55 @@ class Naano_Job_Runner
     private static function augment_system_with_design_rules(
         string $system,
     ): string {
-        return $system .
-            "\n\n" .
-            "LANGUAGE RULE (CRITICAL):\n" .
+        return $system . "\n\n" . self::design_rules();
+    }
+
+    /**
+     * Build the cacheable system prompt parts for generation / update calls.
+     *
+     * When skills are active, the static prefix (base prompt + skills +
+     * constant design rules) is separated from per-page dynamic blocks so
+     * providers with explicit prompt caching can cache it (and prewarm it
+     * right after upload). Without skills the historical prompt is unchanged.
+     *
+     * @return array{static:string,dynamic:string,full:string}
+     */
+    public static function get_system_prompt_parts(
+        Naano_Prompt_Builder $builder,
+    ): array {
+        $skills_active =
+            class_exists("Naano_Skills_Manager") &&
+            Naano_Skills_Manager::has_enabled_skills();
+        if (!$skills_active) {
+            $system = self::augment_system_with_design_rules(
+                $builder->build_system_prompt(),
+            );
+            return ["static" => "", "dynamic" => $system, "full" => $system];
+        }
+
+        $parts = $builder->build_system_prompt_parts();
+        $static = (string) ($parts["static"] ?? "");
+        $dynamic = (string) ($parts["dynamic"] ?? "");
+        $rules = self::design_rules();
+        $static_full =
+            trim($static) !== ""
+                ? rtrim($static) . "\n\n" . $rules
+                : $rules;
+        $full =
+            $dynamic !== "" ? $static_full . "\n\n" . $dynamic : $static_full;
+        return [
+            "static" => $static_full,
+            "dynamic" => $dynamic,
+            "full" => $full,
+        ];
+    }
+
+    /**
+     * Constant design / output rules appended to every generation prompt.
+     */
+    public static function design_rules(): string
+    {
+        return "LANGUAGE RULE (CRITICAL):\n" .
             "- Any visible text content MUST be written in the SAME language as the user's request.\n" .
             "- Never switch language unless explicitly requested.\n\n" .
             "You are an elite senior frontend engineer, UI designer, and AI website generation system.\n\n" .

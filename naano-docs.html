@@ -1127,8 +1127,8 @@
                             <polyline points="7 10 12 15 17 10" />
                             <line x1="12" y1="15" x2="12" y2="3" />
                         </svg>
-                        <span data-lang="en">Download 2.5.1</span>
-                        <span data-lang="fr">Télécharger 2.5.1</span>
+                        <span data-lang="en">Download 3.0.1</span>
+                        <span data-lang="fr">Télécharger 3.0.1</span>
                     </a>
                 </div>
             </div>
@@ -1313,6 +1313,13 @@
                                 >Variables de design</a
                             >
                         </li>
+                        <li>
+                            <a href="#skills" data-lang="en"
+                                >Skills (ZIP upload)</a
+                            ><a href="#skills" data-lang="fr"
+                                >Skills (upload ZIP)</a
+                            >
+                        </li>
                     </ul>
                 </div>
 
@@ -1359,7 +1366,7 @@
                 <!-- INTRODUCTION ─────────────────────────────── -->
                 <section id="introduction">
                     <div class="hero-glow"></div>
-                    <span class="eyebrow">Documentation · 2.5.1</span>
+                    <span class="eyebrow">Documentation · 3.0.1</span>
                     <h1 class="hero" data-lang="en">
                         Build complete WordPress sites,
                         <em>section by section</em>, with the LLM of your
@@ -1422,45 +1429,91 @@
                         ce dont vous avez besoin depuis la barre gauche.
                     </p>
 
-                    <div class="callout callout--info">
+                                        <div class="callout callout--info">
                         <span class="callout__icon">i</span>
                         <div class="callout__body">
                             <p class="callout__title" data-lang="en">
-                                What's new in 2.5.1
+                                What's new in 3.0.1
                             </p>
                             <p class="callout__title" data-lang="fr">
-                                Nouveautés de la version 2.5.1
+                                Nouveautés de la version 3.0.1
                             </p>
                             <p data-lang="en">
-                                The toolbar gains a
-                                <strong>Navigator</strong> (2.5.0) — an
-                                Elementor-style outline of every section and
-                                its internal elements, with drag-and-drop
-                                reordering. The green
-                                <strong>⧉ duplicate button</strong> (2.4.0)
-                                now stacks directly below the ♻ recycle button
-                                (2.5.1) and clones the hovered element in place,
-                                while the
-                                <strong>♻ recycle button</strong> (2.3.1) still
-                                swaps any element for a fresh Text or Image
-                                widget. The element editor also keeps its
-                                <strong>JS tab</strong> and instant Global CSS.
+                                Version 3.0.1 aligns skill limits and validation
+                                with common Agent Skills conventions and adds
+                                frontmatter warnings, retrievable
+                                <code>.mjs</code>/<code>.cjs</code> code references
+                                outside technical folders and a stable OpenAI
+                                <code>prompt_cache_key</code>. Version 3.0.0 adds
+                                <strong>Skills</strong>: upload Agent Skills as
+                                <code>.zip</code> or <code>.skill</code> archives from
+                                <strong>Settings → Skills</strong>. Instructions
+                                are detected from <code>SKILL.md</code> (recommended,
+                                anywhere in the skill folder), <code>README.md</code>,
+                                <code>instructions.md</code>, <code>guide.md</code>,
+                                <code>index.md</code>, <code>main.md</code> or any
+                                top-level markdown/text file. YAML frontmatter is
+                                optional; without it the first heading or the
+                                folder/zip name is used as skill name. Archives upload
+                                in chunks, are compiled once at upload (deterministic
+                                cleanup plus optional AI compression), and inject a
+                                compact skill core + resource index into the system
+                                prompt. Relevant reference excerpts are retrieved per
+                                request, assets are served by URL and scripts are
+                                never executed or sent to the LLM. When skills are
+                                active, the static prompt prefix is cached on the
+                                configured provider — Claude uses explicit
+                                <code>cache_control</code> breakpoints (1h TTL by
+                                default), Kimi uses implicit
+                                <code>prompt_cache_options</code>, OpenAI sends
+                                a stable <code>prompt_cache_key</code> derived
+                                from the static prefix/model, and Gemini /
+                                DeepSeek benefit from their automatic prefix
+                                caches. The cache is pre-warmed automatically
+                                after upload and can be re-warmed from the Skills
+                                tab. Without active skills, the generation flow is
+                                unchanged.
                             </p>
                             <p data-lang="fr">
-                                La barre d'outils accueille un
-                                <strong>Navigateur</strong> (2.5.0) — un plan
-                                façon Elementor de chaque section et de ses
-                                éléments internes, avec réagencement par
-                                glisser-déposer. Le
-                                <strong>bouton ⧉ dupliquer</strong> (2.4.0) est
-                                désormais empilé directement sous le bouton ♻
-                                (2.5.1) et clône l'élément survolé sur place,
-                                tandis que le
-                                <strong>bouton ♻ recycle</strong> (2.3.1)
-                                remplace toujours un élément par un widget Texte
-                                ou Image. L'éditeur d'élément conserve aussi son
-                                <strong>onglet JS</strong> et l'application
-                                immédiate du CSS global.
+                                La version 3.0.1 aligne les limites et la
+                                validation des skills sur les conventions Agent
+                                Skills courantes et ajoute des avertissements de
+                                frontmatter, des références de code
+                                <code>.mjs</code>/<code>.cjs</code> récupérables
+                                hors dossiers techniques et un
+                                <code>prompt_cache_key</code> OpenAI stable. La
+                                version 3.0.0 ajoute les
+                                <strong>Skills</strong> : importez des Agent Skills
+                                sous forme d'archives <code>.zip</code> ou
+                                <code>.skill</code> depuis
+                                <strong>Réglages → Skills</strong>. Les instructions
+                                sont détectées depuis <code>SKILL.md</code> (recommandé,
+                                n'importe où dans le dossier), <code>README.md</code>,
+                                <code>instructions.md</code>, <code>guide.md</code>,
+                                <code>index.md</code>, <code>main.md</code> ou tout
+                                fichier markdown/texte à la racine. Le frontmatter
+                                YAML est optionnel ; sans lui, le premier titre ou le
+                                nom du dossier/zip sert de nom au skill. Les archives
+                                sont envoyées par morceaux, compilées une fois à
+                                l'import (nettoyage déterministe + compression IA
+                                optionnelle), puis injectées dans le prompt système
+                                sous forme de noyau compact + index de ressources. Les
+                                extraits de références pertinents sont récupérés par
+                                requête, les assets sont servis par URL et les scripts
+                                ne sont jamais exécutés ni envoyés au LLM. Quand des
+                                skills sont actifs, le préfixe statique du prompt est
+                                mis en cache chez le fournisseur configuré — Claude
+                                utilise des points de cassure explicites
+                                <code>cache_control</code> (TTL 1h par défaut), Kimi
+                                utilise <code>prompt_cache_options</code> en mode
+                                implicite, OpenAI envoie un
+                                <code>prompt_cache_key</code> stable dérivé du
+                                préfixe statique/modèle, et Gemini / DeepSeek
+                                bénéficient de leurs caches de préfixe
+                                automatiques. Le cache est
+                                préchauffé automatiquement après l'import et peut être
+                                relancé depuis l'onglet Skills. Sans skill actif, le
+                                flux de génération reste inchangé.
                             </p>
                         </div>
                     </div>
@@ -1541,7 +1594,8 @@
                                     <td>
                                         <code>curl</code>, <code>json</code>,
                                         <code>gd</code>, <code>dom</code>,
-                                        <code>mbstring</code>
+                                        <code>mbstring</code>,
+                                        <code>zip</code>
                                     </td>
                                 </tr>
                                 <tr>
@@ -1613,7 +1667,7 @@
                                 Grab the
                                 <code>naano-ai-website-builder.zip</code> from
                                 the project's GitHub releases. Click the
-                                <strong>Download 2.5.1</strong> button in the
+                                <strong>Download 3.0.1</strong> button in the
                                 top-right of this page.
                             </p>
                         </li>
@@ -1659,7 +1713,7 @@
                                 Récupérez le fichier
                                 <code>naano-ai-website-builder.zip</code> depuis
                                 les releases GitHub du projet. Cliquez sur le
-                                <strong>Download 2.5.1</strong> en haut à droite
+                                <strong>Download 3.0.1</strong> en haut à droite
                                 de cette page.
                             </p>
                         </li>
@@ -2295,6 +2349,26 @@
                                 <tr data-lang="fr">
                                     <td>Réponses mono-section</td>
                                     <td>60–80 % sur la taille des réponses</td>
+                                </tr>
+                                <tr data-lang="en">
+                                    <td>
+                                        Skills prompt caching (static prefix
+                                        cached on the provider)
+                                    </td>
+                                    <td>
+                                        ~90% on cached input tokens across
+                                        generation turns
+                                    </td>
+                                </tr>
+                                <tr data-lang="fr">
+                                    <td>
+                                        Cache de prompt des skills (préfixe
+                                        statique caché chez le fournisseur)
+                                    </td>
+                                    <td>
+                                        ~90 % sur les tokens d'entrée cachés
+                                        entre les tours de génération
+                                    </td>
                                 </tr>
                             </tbody>
                         </table>
@@ -3895,7 +3969,7 @@ event.<span class="c-fn">preventDefault</span>();      <span class="c-cm">// nee
                                 <tr>
                                     <td><strong>Claude</strong> (Anthropic)</td>
                                     <td>
-                                        <code>claude-sonnet-4-20250514</code>
+                                        <code>claude-sonnet-4-6</code>
                                     </td>
                                     <td>Inline base64</td>
                                     <td>
@@ -3935,7 +4009,7 @@ event.<span class="c-fn">preventDefault</span>();      <span class="c-cm">// nee
                                 </tr>
                                 <tr>
                                     <td><strong>Kimi</strong> (Moonshot)</td>
-                                    <td><code>kimi-k2-0711-preview</code></td>
+                                    <td><code>kimi-k3</code></td>
                                     <td data-lang="en">Text note</td>
                                     <td data-lang="fr">Note texte</td>
                                     <td>
@@ -3949,8 +4023,7 @@ event.<span class="c-fn">preventDefault</span>();      <span class="c-cm">// nee
                                 </tr>
                                 <tr>
                                     <td><strong>DeepSeek</strong></td>
-                                    <td data-lang="en">Latest available</td>
-                                    <td data-lang="fr">Dernière disponible</td>
+                                    <td><code>deepseek-v4-flash</code></td>
                                     <td data-lang="en">Text note</td>
                                     <td data-lang="fr">Note texte</td>
                                     <td>
@@ -4064,6 +4137,652 @@ event.<span class="c-fn">preventDefault</span>();      <span class="c-cm">// nee
 <span class="c-kw">forbidden_words</span>  <span class="c-st">AI, artificial</span></code></pre>
                 </section>
 
+                <!-- SKILLS ─────────────────────────────── -->
+                <section id="skills">
+                    <span class="eyebrow" data-lang="en">Configuration</span>
+                    <span class="eyebrow" data-lang="fr">Configuration</span>
+                    <h2 data-lang="en">
+                        Skills (ZIP upload)
+                        <a href="#skills" class="anchor">#</a>
+                    </h2>
+                    <h2 data-lang="fr">
+                        Skills (upload ZIP)
+                        <a href="#skills" class="anchor">#</a>
+                    </h2>
+                    <p class="section-lede" data-lang="en">
+                        Teach the builder reusable design and content expertise
+                        by uploading Agent Skills as <code>.zip</code> or
+                        <code>.skill</code> archives from
+                        <strong>Settings → Skills</strong>.
+                    </p>
+                    <p class="section-lede" data-lang="fr">
+                        Enseignez au constructeur une expertise réutilisable de
+                        design et de contenu en important des Agent Skills sous
+                        forme d'archives <code>.zip</code> ou <code>.skill</code>
+                        depuis <strong>Réglages → Skills</strong>.
+                    </p>
+
+                    <p data-lang="en">
+                        New in 3.0.0. A skill is a zipped folder containing
+                        instructions plus optional resources. Instruction files
+                        are detected heuristically: <code>SKILL.md</code> is
+                        recommended (it can be anywhere in the skill folder),
+                        but the plugin also recognises <code>README.md</code>,
+                        <code>instructions.md</code>, <code>guide.md</code>,
+                        <code>index.md</code>, <code>main.md</code> and any
+                        top-level markdown/text file. YAML frontmatter
+                        (<code>name</code>, <code>description</code>) is
+                        optional — without it, the first markdown heading (or
+                        the folder / zip name) becomes the skill name and the
+                        first paragraph its description. Optional
+                        <code>references/</code>, <code>scripts/</code>,
+                        <code>library/</code> and <code>assets/</code> folders
+                        are supported. A flat archive or an archive with one
+                        top-level folder both work, and multiple instruction
+                        documents or non-resource top-level folders become
+                        separate skills. Non-standard layouts (missing
+                        <code>SKILL.md</code> or missing/invalid frontmatter)
+                        still compile with non-blocking validation warnings in
+                        the Skills list. Treat skills as privileged
+                        instructions: only upload archives from trusted sources
+                        and audit their contents before enabling them.
+                    </p>
+                    <p data-lang="fr">
+                        Nouveau en 3.0.0. Un skill est un dossier zippé
+                        contenant des instructions et des ressources optionnelles.
+                        Les fichiers d'instructions sont détectés de façon
+                        heuristique : <code>SKILL.md</code> est recommandé (il
+                        peut se trouver n'importe où dans le dossier du skill),
+                        mais le plugin reconnaît aussi <code>README.md</code>,
+                        <code>instructions.md</code>, <code>guide.md</code>,
+                        <code>index.md</code>, <code>main.md</code> et tout
+                        fichier markdown/texte à la racine. Le frontmatter YAML
+                        (<code>name</code>, <code>description</code>) est
+                        optionnel — sans lui, le premier titre markdown (ou le
+                        nom du dossier / zip) devient le nom du skill et le
+                        premier paragraphe sa description. Les dossiers
+                        optionnels <code>references/</code>,
+                        <code>scripts/</code>, <code>library/</code> et
+                        <code>assets/</code> sont supportés. Une archive à plat
+                        ou avec un dossier racine unique fonctionne, et
+                        plusieurs documents d'instructions ou dossiers racine
+                        non-ressources créent des skills séparés. Les structures
+                        non standard (<code>SKILL.md</code> absent ou
+                        frontmatter manquant/invalide) compilent quand même avec
+                        des avertissements non bloquants dans la liste des
+                        skills. Traitez les skills comme des instructions
+                        privilégiées : n'importez que des archives de sources de
+                        confiance et auditez leur contenu avant de les activer.
+                    </p>
+
+                    <pre><span class="code-head"><span class="lang-tag">archive layout</span><button class="copy-btn">Copy</button></span><code>taste-skill/
+  SKILL.md          # optional: README.md / instructions.md / guide.md work too
+  references/       # markdown docs indexed for on-demand retrieval
+  scripts/          # stored privately, never executed
+  library/          # extra code/text references (indexed)
+  assets/           # images/fonts served by URL</code></pre>
+
+                    <pre><span class="code-head"><span class="lang-tag">instruction file (SKILL.md example)</span><button class="copy-btn">Copy</button></span><code>---
+name: taste-skill
+description: Premium visual taste and layout rules for marketing pages
+---
+
+# Taste Skill
+
+## Rules
+- Use an 8px spacing system
+- Avoid heavy gradients</code></pre>
+
+                    <h3 data-lang="en">Uploading a skill archive</h3>
+                    <h3 data-lang="fr">Importer une archive de skill</h3>
+                    <p data-lang="en">
+                        Open <strong>Naano AI Builder → Settings → Skills</strong>,
+                        pick a <code>.zip</code> archive, optionally tick
+                        <em>Compress the compiled skill with AI</em>, then click
+                        <strong>Upload &amp; compile skill</strong>. Uploads are
+                        chunked (1 MB chunks) through dedicated AJAX endpoints
+                        so large archives work even when
+                        <code>upload_max_filesize</code> or
+                        <code>post_max_size</code> are low on shared hosting.
+                    </p>
+                    <p data-lang="fr">
+                        Ouvrez <strong>Naano AI Builder → Réglages → Skills</strong>,
+                        choisissez une archive <code>.zip</code>, cochez
+                        éventuellement <em>Compresser le skill compilé avec
+                        l'IA</em>, puis cliquez sur
+                        <strong>Uploader et compiler le skill</strong>. L'upload
+                        est découpé en morceaux (1 Mo) via des endpoints AJAX
+                        dédiés, ce qui permet d'envoyer de grosses archives même
+                        si <code>upload_max_filesize</code> ou
+                        <code>post_max_size</code> sont faibles sur un
+                        hébergement mutualisé.
+                    </p>
+                    <ul data-lang="en">
+                        <li>
+                            <strong>Validation</strong> — path traversal,
+                            symlinks, zip bombs and dangerous extensions are
+                            rejected or skipped. The PHP <code>zip</code>
+                            extension (<code>ZipArchive</code>) is required to
+                            read skill archives.
+                        </li>
+                        <li>
+                            <strong>Limits</strong> — 64 MB archive
+                            (<code>.zip</code> or <code>.skill</code>), 128 MB
+                            uncompressed, 500 files and 25 MB per file by
+                            default, all filterable (see
+                            <a href="#hooks">Hooks &amp; filters</a>).
+                        </li>
+                        <li>
+                            <strong>Scripts / tooling</strong> — executable /
+                            tooling extensions anywhere (<code>.py</code>,
+                            <code>.sh</code>, <code>.php</code>, …) and common
+                            technical folders (<code>scripts/</code>,
+                            <code>tools/</code>, <code>build/</code>,
+                            <code>tests/</code>, <code>fixtures/</code>, …) are
+                            stored privately and never executed or sent to the
+                            LLM. Web code references outside those folders
+                            (<code>.html</code>, <code>.css</code>,
+                            <code>.js</code>, <code>.mjs</code>,
+                            <code>.cjs</code>, <code>.json</code>,
+                            <code>.yaml</code>, …) are indexed for retrieval. A
+                            warning is shown in the skills list.
+                        </li>
+                        <li>
+                            <strong>Assets</strong> — images and fonts are
+                            copied to a public folder under
+                            <code>uploads/naano-skills/{id}/public/</code> and
+                            referenced by stable URLs. SVG files are sanitised.
+                            Binary assets are never inlined into prompts.
+                        </li>
+                    </ul>
+                    <ul data-lang="fr">
+                        <li>
+                            <strong>Validation</strong> — traversée de chemin,
+                            symlinks, zip bombs et extensions dangereuses sont
+                            rejetés ou ignorés. L'extension PHP <code>zip</code>
+                            (<code>ZipArchive</code>) est requise pour lire les
+                            archives.
+                        </li>
+                        <li>
+                            <strong>Limites</strong> — 64 Mo pour l'archive
+                            (<code>.zip</code> ou <code>.skill</code>), 128 Mo
+                            décompressés, 500 fichiers et 25 Mo par fichier par
+                            défaut, le tout filtrable (voir
+                            <a href="#hooks">Hooks &amp; filtres</a>).
+                        </li>
+                        <li>
+                            <strong>Scripts / outillage</strong> — les extensions
+                            exécutables / d'outillage où qu'elles soient
+                            (<code>.py</code>, <code>.sh</code>,
+                            <code>.php</code>, …) et les dossiers techniques
+                            usuels (<code>scripts/</code>, <code>tools/</code>,
+                            <code>build/</code>, <code>tests/</code>,
+                            <code>fixtures/</code>, …) sont stockés en privé et ne
+                            sont jamais exécutés ni envoyés au LLM. Les
+                            références de code web hors de ces dossiers
+                            (<code>.html</code>, <code>.css</code>,
+                            <code>.js</code>, <code>.mjs</code>,
+                            <code>.cjs</code>, <code>.json</code>,
+                            <code>.yaml</code>, …) sont indexées pour le
+                            retrieval. Un avertissement s'affiche dans la liste
+                            des skills.
+                        </li>
+                        <li>
+                            <strong>Assets</strong> — images et polices sont
+                            copiées dans un dossier public
+                            <code>uploads/naano-skills/{id}/public/</code> et
+                            référencées par des URL stables. Les fichiers SVG
+                            sont assainis. Les assets binaires ne sont jamais
+                            inlinés dans les prompts.
+                        </li>
+                    </ul>
+
+                    <h3 data-lang="en">What happens at upload</h3>
+                    <h3 data-lang="fr">Ce qui se passe à l'import</h3>
+                    <ol data-lang="en">
+                        <li>
+                            <strong>Extraction &amp; detection</strong> — the ZIP
+                            is validated, extracted to a temporary folder, and
+                            every skill root is detected: <code>SKILL.md</code>
+                            anywhere, <code>README.md</code> /
+                            <code>instructions.md</code> / <code>guide.md</code> /
+                            <code>index.md</code> / <code>main.md</code>, or
+                            top-level markdown/text documents (non-resource
+                            top-level folders become separate skills).
+                        </li>
+                        <li>
+                            <strong>Deterministic compilation</strong> — the
+                            frontmatter is parsed when present, markdown is
+                            cleaned (comments, embedded base64 data, trailing
+                            spaces, excessive blank lines) and condensed when it
+                            exceeds the core budget (20,000 chars by default).
+                            Reference files are outlined and split into
+                            heading-aware retrieval chunks; a resource index and
+                            asset URL manifest are built. Generic classification
+                            sends executable/tooling extensions and technical
+                            folders (<code>scripts/</code>, <code>tools/</code>,
+                            <code>build/</code>, <code>tests/</code>,
+                            <code>fixtures/</code>, …) to the private script
+                            list, indexes web code references outside those
+                            folders, ignores standard boilerplate
+                            (<code>LICENSE</code>, <code>NOTICE</code>,
+                            <code>CHANGELOG</code>, <code>LICENSES/</code>…), and
+                            indexes reference files larger than 64 KB as outline
+                            + summary only (not chunked) to keep retrieval
+                            focused. Non-blocking validation warnings cover
+                            missing <code>SKILL.md</code>, frontmatter rules
+                            (<code>name</code> lowercase/hyphens max 64,
+                            <code>description</code> max 1024), instruction
+                            bodies over 500 lines and condensation.
+                        </li>
+                        <li>
+                            <strong>Optional AI compression</strong> — when the
+                            checkbox is ticked, one LLM call rewrites the skill
+                            instructions into a lossless compact manual,
+                            preserving rules, constraints, workflows and resource
+                            references. The deterministic core is kept as a
+                            fallback and the UI shows before/after character and
+                            token stats.
+                        </li>
+                        <li>
+                            <strong>Cache prewarm</strong> — the static system
+                            prefix is sent to the configured provider to seed its
+                            prompt cache (see below).
+                        </li>
+                    </ol>
+                    <ol data-lang="fr">
+                        <li>
+                            <strong>Extraction &amp; détection</strong> — le ZIP
+                            est validé, extrait dans un dossier temporaire, et
+                            chaque racine de skill est détectée : un
+                            <code>SKILL.md</code> n'importe où, un
+                            <code>README.md</code> / <code>instructions.md</code> /
+                            <code>guide.md</code> / <code>index.md</code> /
+                            <code>main.md</code>, ou des documents
+                            markdown/texte à la racine (les dossiers racine
+                            non-ressources deviennent des skills séparés).
+                        </li>
+                        <li>
+                            <strong>Compilation déterministe</strong> — le
+                            frontmatter est analysé s'il est présent, le markdown
+                            est nettoyé (commentaires, data base64 embarquée,
+                            espaces finaux, lignes vides excessives) et condensé
+                            lorsqu'il dépasse le budget (20 000 caractères par
+                            défaut). Les fichiers de référence sont résumés en
+                            plan et découpés en chunks par titre ; un index de
+                            ressources et un manifeste d'URLs d'assets sont
+                            générés. La classification générique envoie les
+                            extensions exécutables / d'outillage et les dossiers
+                            techniques usuels (<code>scripts/</code>,
+                            <code>tools/</code>, <code>build/</code>,
+                            <code>tests/</code>, <code>fixtures/</code>, …) dans
+                            la liste privée des scripts, indexe les références de
+                            code web hors de ces dossiers, ignore les fichiers
+                            boilerplate standard (<code>LICENSE</code>,
+                            <code>NOTICE</code>, <code>CHANGELOG</code>,
+                            <code>LICENSES/</code>…), et indexe les références de
+                            plus de 64 Ko en plan + résumé uniquement (sans
+                            chunks) pour garder le retrieval ciblé. Des
+                            avertissements non bloquants couvrent l'absence de
+                            <code>SKILL.md</code>, les règles de frontmatter
+                            (<code>name</code> minuscules/tirets max 64,
+                            <code>description</code> max 1024), les instructions
+                            de plus de 500 lignes et la condensation.
+                        </li>
+                        <li>
+                            <strong>Compression IA optionnelle</strong> — si la
+                            case est cochée, un appel LLM réécrit les
+                            instructions en manuel compact sans perte, en
+                            conservant règles, contraintes, workflows et
+                            références de ressources. Le noyau déterministe est
+                            conservé en secours et l'UI affiche les stats
+                            avant/après (caractères et tokens).
+                        </li>
+                        <li>
+                            <strong>Préchauffage du cache</strong> — le préfixe
+                            système statique est envoyé au fournisseur configuré
+                            pour amorcer son cache de prompt (voir ci-dessous).
+                        </li>
+                    </ol>
+
+                    <h3 data-lang="en">How skills reach the LLM</h3>
+                    <h3 data-lang="fr">Comment les skills arrivent au LLM</h3>
+                    <p data-lang="en">
+                        Active skills are injected into the system prompt via a
+                        <code>{skills_block}</code> placeholder placed before
+                        variables and references. It contains the skill
+                        <code>name</code> and <code>description</code>, the
+                        compiled core instructions (AI-compressed when available,
+                        otherwise deterministic), the reference outline and the
+                        asset URL manifest. Reference file contents are
+                        <strong>not</strong> inlined in the system prompt: at
+                        each request, the plugin scores the reference chunks
+                        locally against the page brief / section instruction and
+                        injects the most relevant excerpts (12,000 chars budget
+                        by default) into the <strong>user message</strong>,
+                        keeping the system prefix byte-identical across turns.
+                    </p>
+                    <p data-lang="fr">
+                        Les skills actifs sont injectés dans le prompt système
+                        via un placeholder <code>{skills_block}</code> placé
+                        avant les variables et les références. Il contient le
+                        <code>name</code> et la <code>description</code> du
+                        skill, les instructions du noyau compilé (compressé par
+                        IA s'il existe, sinon déterministe), le plan des
+                        références et le manifeste d'URLs d'assets. Le contenu
+                        des fichiers de référence n'est <strong>pas</strong>
+                        inliné dans le prompt système : à chaque requête, le
+                        plugin score localement les chunks de références par
+                        rapport au brief de page / à l'instruction de section et
+                        injecte les extraits les plus pertinents (budget 12 000
+                        caractères par défaut) dans le
+                        <strong>message utilisateur</strong>, ce qui garde le
+                        préfixe système identique octet pour octet entre les
+                        tours.
+                    </p>
+                    <p data-lang="en">
+                        When no skill is uploaded or when all skills are
+                        disabled, the skills block and retrieval context are
+                        empty and the plugin behaves exactly as before 3.0.0:
+                        identical prompt, identical provider payloads.
+                    </p>
+                    <p data-lang="fr">
+                        Quand aucun skill n'est importé ou quand tous les skills
+                        sont désactivés, le bloc skills et le contexte de
+                        récupération sont vides et le plugin se comporte
+                        exactement comme avant la 3.0.0 : prompt identique,
+                        payloads fournisseur identiques.
+                    </p>
+
+                    <h3 data-lang="en">Prompt caching &amp; prewarming</h3>
+                    <h3 data-lang="fr">Prompt caching et préchauffage</h3>
+                    <p data-lang="en">
+                        With skills active, the system prompt is split into a
+                        stable cacheable prefix (base instructions + skills +
+                        constant design rules) and a per-page dynamic suffix
+                        (design variables, references, custom prompt). Provider
+                        prompt caching reduces the <strong>cost and
+                        latency</strong> of repeated prefixes; the tokens are
+                        still part of the context window, and the exact prefix
+                        must be resent to match the cache. The compiled skills
+                        output is deterministic (sorted by skill id, no
+                        timestamps) so the cached prefix stays valid across
+                        generation sections, refinement passes and tasks.
+                    </p>
+                    <p data-lang="fr">
+                        Avec des skills actifs, le prompt système est séparé en
+                        un préfixe stable cacheable (instructions de base +
+                        skills + règles de design constantes) et un suffixe
+                        dynamique par page (variables de design, références,
+                        prompt personnalisé). Le prompt caching fournisseur
+                        réduit le <strong>coût et la latence</strong> des
+                        préfixes répétés ; les tokens restent dans la fenêtre de
+                        contexte, et le préfixe exact doit être renvoyé pour
+                        matcher le cache. La sortie compilée des skills est
+                        déterministe (tri par id de skill, aucun timestamp) pour
+                        que le préfixe caché reste valide entre les sections, les
+                        passes de raffinement et les tâches.
+                    </p>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr data-lang="en">
+                                    <th style="width: 22%">Provider</th>
+                                    <th>How the cache is created</th>
+                                    <th>Notes</th>
+                                </tr>
+                                <tr data-lang="fr">
+                                    <th style="width: 22%">Fournisseur</th>
+                                    <th>Comment le cache est créé</th>
+                                    <th>Remarques</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr data-lang="en">
+                                    <td><strong>Claude</strong></td>
+                                    <td>
+                                        Explicit <code>cache_control</code>
+                                        breakpoint on the static system block
+                                        (TTL <code>1h</code> by default), plus a
+                                        <code>max_tokens: 0</code> prewarm
+                                        request after upload.
+                                    </td>
+                                    <td>
+                                        Falls back automatically to a plain
+                                        request if a provider version rejects a
+                                        cache field; TTL filterable via
+                                        <code>naano_skill_cache_ttl</code>.
+                                    </td>
+                                </tr>
+                                <tr data-lang="fr">
+                                    <td><strong>Claude</strong></td>
+                                    <td>
+                                        Point de cassure explicite
+                                        <code>cache_control</code> sur le bloc
+                                        système statique (TTL <code>1h</code> par
+                                        défaut), plus une requête de préchauffage
+                                        <code>max_tokens: 0</code> après l'import.
+                                    </td>
+                                    <td>
+                                        Retombe automatiquement sur une requête
+                                        simple si une version de l'API refuse un
+                                        champ de cache ; TTL filtrable via
+                                        <code>naano_skill_cache_ttl</code>.
+                                    </td>
+                                </tr>
+                                <tr data-lang="en">
+                                    <td><strong>Kimi</strong></td>
+                                    <td>
+                                        Implicit
+                                        <code>prompt_cache_options</code> with
+                                        TTL on <code>kimi-k3</code>, plus a tiny
+                                        warmup request.
+                                    </td>
+                                    <td>
+                                        The cache options are omitted on models
+                                        that do not support Cache Write.
+                                    </td>
+                                </tr>
+                                <tr data-lang="fr">
+                                    <td><strong>Kimi</strong></td>
+                                    <td>
+                                        <code>prompt_cache_options</code>
+                                        implicite avec TTL sur
+                                        <code>kimi-k3</code>, plus une petite
+                                        requête de warmup.
+                                    </td>
+                                    <td>
+                                        Les options de cache sont omises sur les
+                                        modèles qui ne supportent pas Cache Write.
+                                    </td>
+                                </tr>
+                                <tr data-lang="en">
+                                    <td>
+                                        <strong>OpenAI</strong>,
+                                        <strong>Gemini</strong>,
+                                        <strong>DeepSeek</strong>
+                                    </td>
+                                    <td>
+                                        A lightweight warmup request after upload
+                                        seeds their automatic prefix cache.
+                                    </td>
+                                    <td>
+                                        Best-effort on Gemini/DeepSeek; the first
+                                        real request also populates the cache if
+                                        the warmup expires.
+                                    </td>
+                                </tr>
+                                <tr data-lang="fr">
+                                    <td>
+                                        <strong>OpenAI</strong>,
+                                        <strong>Gemini</strong>,
+                                        <strong>DeepSeek</strong>
+                                    </td>
+                                    <td>
+                                        Une requête de warmup légère après
+                                        l'import amorce leur cache de préfixe
+                                        automatique.
+                                    </td>
+                                    <td>
+                                        Best-effort sur Gemini/DeepSeek ; la
+                                        première requête réelle remplit aussi le
+                                        cache si le warmup a expiré.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="callout callout--info">
+                        <span class="callout__icon">i</span>
+                        <div class="callout__body">
+                            <p class="callout__title" data-lang="en">
+                                Manual re-warm
+                            </p>
+                            <p class="callout__title" data-lang="fr">
+                                Re-chauffage manuel
+                            </p>
+                            <p data-lang="en">
+                                Toggling skills or editing a skill changes the
+                                static prefix. Use <strong>Prewarm prompt cache
+                                now</strong> in the Skills tab after toggling
+                                skills to recreate the provider cache
+                                immediately.
+                            </p>
+                            <p data-lang="fr">
+                                Activer/désactiver un skill ou modifier un skill
+                                change le préfixe statique. Utilisez
+                                <strong>Préchauffer le cache de prompt
+                                maintenant</strong> dans l'onglet Skills après un
+                                basculement pour recréer immédiatement le cache
+                                chez le fournisseur.
+                            </p>
+                        </div>
+                    </div>
+
+                    <h3 data-lang="en">Stored files &amp; options</h3>
+                    <h3 data-lang="fr">Fichiers et options stockés</h3>
+                    <p data-lang="en">
+                        Files live under
+                        <code>wp-content/uploads/naano-skills/</code>. Each skill
+                        has its own folder:
+                    </p>
+                    <p data-lang="fr">
+                        Les fichiers résident sous
+                        <code>wp-content/uploads/naano-skills/</code>. Chaque
+                        skill possède son propre dossier :
+                    </p>
+                    <pre><span class="code-head"><span class="lang-tag">uploads</span><button class="copy-btn">Copy</button></span><code>naano-skills/
+  {skill-id}/
+    raw/            # private extracted files (instructions, references, scripts)
+    public/         # safe assets served by URL (images, fonts)
+    compiled.json   # compiled core + resource index + retrieval chunks</code></pre>
+                    <p data-lang="en">
+                        The option <code>naano_skills</code> stores the manifest
+                        (name, description, enabled flag, stats, warnings).
+                        <code>naano_skills_cache_status</code> stores the last
+                        prewarm result shown in the Skills tab. Deleting a skill
+                        removes its folder and manifest entry.
+                    </p>
+                    <p data-lang="fr">
+                        L'option <code>naano_skills</code> stocke le manifeste
+                        (nom, description, flag actif, stats, avertissements).
+                        <code>naano_skills_cache_status</code> stocke le dernier
+                        résultat de préchauffage affiché dans l'onglet Skills.
+                        Supprimer un skill supprime son dossier et son entrée
+                        dans le manifeste.
+                    </p>
+
+                    <h3 data-lang="en">Filters</h3>
+                    <h3 data-lang="fr">Filtres</h3>
+                    <p data-lang="en">
+                        Every budget, limit and cache TTL is adjustable through
+                        WordPress filters (full list in
+                        <a href="#hooks">Hooks &amp; filters</a>):
+                    </p>
+                    <p data-lang="fr">
+                        Chaque budget, limite et TTL de cache est ajustable via
+                        des filtres WordPress (liste complète dans
+                        <a href="#hooks">Hooks &amp; filtres</a>) :
+                    </p>
+                    <pre><span class="code-head"><span class="lang-tag">php</span><button class="copy-btn">Copy</button></span><code>add_filter( 'naano_skill_cache_ttl', function () {
+    return '5m'; // or '1h' (default)
+} );
+
+add_filter( 'naano_skill_retrieval_chars', function () {
+    return 8000; // max reference excerpt chars per request
+} );</code></pre>
+
+                    <h3 data-lang="en">Troubleshooting</h3>
+                    <h3 data-lang="fr">Résolution de problèmes</h3>
+                    <ul data-lang="en">
+                        <li>
+                            <strong>Upload fails immediately</strong> — make sure
+                            the PHP <code>zip</code> extension is enabled; the
+                            plugin reports a clear error when
+                            <code>ZipArchive</code> is missing.
+                        </li>
+                        <li>
+                            <strong>Upload session expired</strong> — temporary
+                            chunks are removed after 2 hours of inactivity;
+                            simply upload the archive again.
+                        </li>
+                        <li>
+                            <strong>AI compression fails</strong> — the skill
+                            remains usable with its deterministic core. Check the
+                            configured LLM API key/model or retry without the AI
+                            checkbox.
+                        </li>
+                        <li>
+                            <strong>Prewarm shows an error</strong> — generation
+                            is not blocked; the first real call seeds the
+                            provider cache. For Claude, the plugin falls back to
+                            a plain request if cache fields are rejected.
+                        </li>
+                        <li>
+                            <strong>Scripts don't run</strong> — expected: this
+                            plugin never executes or sends scripts; only
+                            instructions, reference excerpts and asset URLs are
+                            used.
+                        </li>
+                    </ul>
+                    <ul data-lang="fr">
+                        <li>
+                            <strong>L'upload échoue immédiatement</strong> —
+                            vérifiez que l'extension PHP <code>zip</code> est
+                            activée ; le plugin affiche une erreur claire si
+                            <code>ZipArchive</code> est absente.
+                        </li>
+                        <li>
+                            <strong>Session d'upload expirée</strong> — les
+                            morceaux temporaires sont supprimés après 2 heures
+                            d'inactivité ; relancez simplement l'upload de
+                            l'archive.
+                        </li>
+                        <li>
+                            <strong>La compression IA échoue</strong> — le skill
+                            reste utilisable avec son noyau déterministe.
+                            Vérifiez la clé/modèle API configuré ou réessayez
+                            sans la case IA.
+                        </li>
+                        <li>
+                            <strong>Le préchauffage affiche une erreur</strong>
+                            — la génération n'est pas bloquée ; le premier appel
+                            réel amorce le cache fournisseur. Pour Claude, le
+                            plugin retombe sur une requête simple si les champs
+                            de cache sont refusés.
+                        </li>
+                        <li>
+                            <strong>Les scripts ne s'exécutent pas</strong> —
+                            c'est attendu : ce plugin n'exécute ni n'envoie
+                            jamais les scripts ; seuls les instructions, les
+                            extraits de références et les URLs d'assets sont
+                            utilisés.
+                        </li>
+                    </ul>
+                </section>
+
                 <!-- ARCHITECTURE ─────────────────────────────── -->
                 <section id="architecture">
                     <span class="eyebrow">Reference</span>
@@ -4102,6 +4821,12 @@ event.<span class="c-fn">preventDefault</span>();      <span class="c-cm">// nee
                             ># HTML/CSS minif + section placeholders</span
                         >
                         <span class="arr">↓</span>
+                        <span class="key">class-skills-manager.php</span>
+                        <span class="note"
+                            ># optional: compiled skills, retrieval, cache
+                            prewarm</span
+                        >
+                        <span class="arr">↓</span>
                         <span class="key">class-prompt-builder.php</span>
                         <span class="note"
                             ># vars + refs + assets + redirects</span
@@ -4133,6 +4858,24 @@ event.<span class="c-fn">preventDefault</span>();      <span class="c-cm">// nee
                         <span class="arr">→</span> live preview iframe srcdoc
                         refresh
                     </div>
+
+                    <p data-lang="en">
+                        When one or more skills are active,
+                        <code>class-skills-manager.php</code> and
+                        <code>class-skill-compiler.php</code> add a cacheable
+                        skills block to the system prefix and inject relevant
+                        reference excerpts into user messages. With no active
+                        skills, this layer is skipped entirely.
+                    </p>
+                    <p data-lang="fr">
+                        Quand un ou plusieurs skills sont actifs,
+                        <code>class-skills-manager.php</code> et
+                        <code>class-skill-compiler.php</code> ajoutent un bloc
+                        de skills cacheable dans le préfixe système et
+                        injectent les extraits de références pertinents dans
+                        les messages utilisateur. Sans skill actif, cette
+                        couche est entièrement ignorée.
+                    </p>
 
                     <h3 data-lang="en">Stored postmeta</h3>
                     <h3 data-lang="fr">Postmeta stockées</h3>
@@ -4447,14 +5190,46 @@ event.<span class="c-fn">preventDefault</span>();      <span class="c-cm">// nee
                                     <td><code>{}</code></td>
                                 </tr>
                                 <tr>
+                                    <td><code>naano_skill_upload_init</code></td>
+                                    <td><code>filename</code>, <code>size</code></td>
+                                    <td><code>{token, chunk_size, max_bytes}</code></td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_skill_upload_chunk</code></td>
                                     <td>
-                                        <code
-                                            >naano_duplicate_for_translation</code
-                                        >
+                                        <code>token</code>, <code>index</code>,
+                                        <code>chunk</code> (multipart file)
                                     </td>
-                                    <td>
-                                        <code>page_id</code>, <code>lang</code>
-                                    </td>
+                                    <td><code>{received}</code></td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_skill_finalize_upload</code></td>
+                                    <td><code>token</code>, <code>filename</code></td>
+                                    <td><code>{skills[], errors[], skipped, html, message}</code></td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_skill_compress_ai</code></td>
+                                    <td><code>skill_id</code></td>
+                                    <td><code>{success, message, html?, stats?}</code></td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_skill_toggle</code></td>
+                                    <td><code>skill_id</code>, <code>enabled</code></td>
+                                    <td><code>{message, html}</code></td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_skill_delete</code></td>
+                                    <td><code>skill_id</code></td>
+                                    <td><code>{message, html}</code></td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_skill_prewarm_cache</code></td>
+                                    <td>—</td>
+                                    <td><code>{message, provider, usage}</code></td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_duplicate_for_translation</code></td>
+                                    <td><code>page_id</code>, <code>lang</code></td>
                                     <td>Redirect to new page's builder</td>
                                 </tr>
                             </tbody>
@@ -4594,7 +5369,127 @@ event.<span class="c-fn">preventDefault</span>();      <span class="c-cm">// nee
                                         assainissement.
                                     </td>
                                 </tr>
-                            </tbody>
+                                <tr>
+                                    <td><code>naano_skill_cache_ttl</code></td>
+                                    <td>filter</td>
+                                    <td data-lang="en">
+                                        Provider prompt-cache TTL for skills: <code>5m</code> or <code>1h</code> (default <code>1h</code>).
+                                    </td>
+                                    <td data-lang="fr">
+                                        TTL du cache de prompt fournisseur pour les skills : <code>5m</code> ou <code>1h</code> (défaut <code>1h</code>).
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_skill_prompt_max_chars</code></td>
+                                    <td>filter</td>
+                                    <td data-lang="en">
+                                        Max characters of the compiled skills block in the system prompt (default <code>60000</code>).
+                                    </td>
+                                    <td data-lang="fr">
+                                        Nombre max de caractères du bloc skills compilé dans le prompt système (défaut <code>60000</code>).
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_skill_retrieval_chars</code></td>
+                                    <td>filter</td>
+                                    <td data-lang="en">
+                                        Max characters of reference excerpts injected per request (default <code>12000</code>).
+                                    </td>
+                                    <td data-lang="fr">
+                                        Nombre max de caractères d'extraits de références injectés par requête (défaut <code>12000</code>).
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_skill_core_max_chars</code></td>
+                                    <td>filter</td>
+                                    <td data-lang="en">
+                                        Max characters of the deterministic instruction core before condensation (default <code>20000</code>).
+                                    </td>
+                                    <td data-lang="fr">
+                                        Nombre max de caractères du noyau d'instructions déterministe avant condensation (défaut <code>20000</code>).
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_skill_chunk_max_chars</code></td>
+                                    <td>filter</td>
+                                    <td data-lang="en">
+                                        Max characters per retrieval chunk (default <code>3500</code>).
+                                    </td>
+                                    <td data-lang="fr">
+                                        Nombre max de caractères par chunk de récupération (défaut <code>3500</code>).
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_skill_ai_target_chars</code></td>
+                                    <td>filter</td>
+                                    <td data-lang="en">
+                                        Target size of the AI-compressed skill core (default <code>18000</code>).
+                                    </td>
+                                    <td data-lang="fr">
+                                        Taille cible du noyau compilé par IA (défaut <code>18000</code>).
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_skill_max_zip_bytes</code></td>
+                                    <td>filter</td>
+                                    <td data-lang="en">
+                                        Max uploaded archive size in bytes (default <code>67108864</code> / 64 MB).
+                                    </td>
+                                    <td data-lang="fr">
+                                        Taille max de l'archive importée en octets (défaut <code>67108864</code> / 64 Mo).
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_skill_max_uncompressed_bytes</code></td>
+                                    <td>filter</td>
+                                    <td data-lang="en">
+                                        Max uncompressed archive size in bytes (default <code>134217728</code> / 128 MB).
+                                    </td>
+                                    <td data-lang="fr">
+                                        Taille max décompressée en octets (défaut <code>134217728</code> / 128 Mo).
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_skill_max_files</code></td>
+                                    <td>filter</td>
+                                    <td data-lang="en">
+                                        Max number of files in a skill archive (default <code>500</code>).
+                                    </td>
+                                    <td data-lang="fr">
+                                        Nombre max de fichiers dans une archive de skill (défaut <code>500</code>).
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_skill_max_file_bytes</code></td>
+                                    <td>filter</td>
+                                    <td data-lang="en">
+                                        Max uncompressed size per file in bytes (default <code>26214400</code> / 25 MB).
+                                    </td>
+                                    <td data-lang="fr">
+                                        Taille max décompressée par fichier en octets (défaut <code>26214400</code> / 25 Mo).
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_skill_chunk_size</code></td>
+                                    <td>filter</td>
+                                    <td data-lang="en">
+                                        Chunk size for chunked skill uploads in bytes (default <code>1048576</code> / 1 MB).
+                                    </td>
+                                    <td data-lang="fr">
+                                        Taille des morceaux d'upload chunké en octets (défaut <code>1048576</code> / 1 Mo).
+                                    </td>
+                                </tr>
+                            <tr>
+                                    <td><code>naano_skill_max_chunked_file_bytes</code></td>
+                                    <td>filter</td>
+                                    <td data-lang="en">
+                                        Reference files larger than this size are indexed as outline + summary only, not chunked (default <code>65536</code> / 64 KB).
+                                    </td>
+                                    <td data-lang="fr">
+                                        Les fichiers de référence plus grands que cette taille sont indexés en plan + résumé seulement, sans chunks (défaut <code>65536</code> / 64 Ko).
+                                    </td>
+                                </tr>
+                                </tbody>
                         </table>
                     </div>
                 </section>
@@ -4635,6 +5530,28 @@ event.<span class="c-fn">preventDefault</span>();      <span class="c-cm">// nee
 <span class="c-kw">foreach</span> ( <span class="c-kw">$sections</span> <span class="c-kw">as</span> <span class="c-kw">$section</span> ) {
     <span class="c-kw">echo</span> <span class="c-kw">$section</span>[<span class="c-st">'type'</span>] . <span class="c-st">': '</span> . <span class="c-fn">strlen</span>( <span class="c-kw">$section</span>[<span class="c-st">'html'</span>] ) . <span class="c-st">" bytes\n"</span>;
 }</code></pre>
+
+                    <h3 data-lang="en">Skill options &amp; files</h3>
+                    <h3 data-lang="fr">Options et fichiers des skills</h3>
+                    <p data-lang="en">
+                        Skills are stored in <code>wp_options</code> and in the
+                        uploads directory: <code>naano_skills</code> (manifest of
+                        uploaded skills), <code>naano_skills_cache_status</code>
+                        (last provider cache prewarm result), and
+                        <code>wp-content/uploads/naano-skills/{id}/</code>
+                        (<code>raw/</code>, <code>public/</code>,
+                        <code>compiled.json</code>).
+                    </p>
+                    <p data-lang="fr">
+                        Les skills sont stockés dans <code>wp_options</code> et
+                        dans le dossier uploads : <code>naano_skills</code>
+                        (manifeste des skills importés),
+                        <code>naano_skills_cache_status</code> (dernier résultat
+                        de préchauffage du cache fournisseur), et
+                        <code>wp-content/uploads/naano-skills/{id}/</code>
+                        (<code>raw/</code>, <code>public/</code>,
+                        <code>compiled.json</code>).
+                    </p>
                 </section>
 
                 <!-- TROUBLESHOOTING ─────────────────────────────── -->
@@ -4844,7 +5761,7 @@ event.<span class="c-fn">preventDefault</span>();      <span class="c-cm">// nee
      FOOTER
      ───────────────────────────────────────────────── -->
         <footer class="footer">
-            Naano WP · AI Website Builder · v2.3.4 · GPL-2.0-or-later ·
+            Naano WP · AI Website Builder · v3.0.1 · GPL-2.0-or-later ·
             <a
                 href="https://github.com/Pispros/naano-wp-ai-website-builder"
                 target="_blank"

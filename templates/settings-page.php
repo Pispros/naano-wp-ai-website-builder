@@ -54,6 +54,10 @@ $naano_update_refine = get_option("naano_update_refinement_passes", 1);
       "Translation",
       "naano-ai-website-builder",
   ); ?></button>
+		<button type="button" class="nav-tab" data-naano-tab="skills"><?php esc_html_e(
+      "Skills",
+      "naano-ai-website-builder",
+  ); ?></button>
 	</nav>
 
 	<form method="post" action="options.php">
@@ -553,4 +557,83 @@ $naano_update_refine = get_option("naano_update_refinement_passes", 1);
 
 		<?php submit_button(__("Save Settings", "naano-ai-website-builder")); ?>
 	</form>
+
+	<!-- ================================================================
+	     SKILLS
+	     ================================================================ -->
+	<div class="naano-settings-panel" id="naano-panel-skills" style="display:none;">
+		<div class="naano-card" style="margin-top:20px;">
+			<h2><?php esc_html_e("Skills", "naano-ai-website-builder"); ?></h2>
+			<p class="description">
+				<?php esc_html_e(
+        "Upload an Agent Skills archive (.zip or .skill). Standard layout: a folder containing SKILL.md (YAML frontmatter with name and description, plus instructions) and optional references/, scripts/, library/ and assets/ folders. A flat archive, a single top-level folder, or a multi-skill archive are supported. Compatibility fallback: when no SKILL.md is found, README.md, instructions.md, guide.md, index.md, main.md or top-level markdown/text files are used; frontmatter is then optional and the first heading or folder/zip name becomes the skill name.",
+        "naano-ai-website-builder",
+    ); ?>
+			</p>
+			<p class="description">
+				<?php esc_html_e(
+        "At upload, skills are compiled once: deterministic markdown cleanup/condensation, optional AI compression, reference outline + retrieval chunks, asset URL manifest, and validation warnings for non-standard frontmatter or missing SKILL.md. The compiled core and resource index are injected into the system prompt and cached on the configured LLM provider for cheaper/faster subsequent turns. Reference excerpts are retrieved per request in the user message; assets (images, fonts) are served by URL and never inlined; script/tooling files are stored privately and never executed or sent to the LLM. Uploads are chunked so large archives work even with low server upload limits. Default limits: 64 MB archive, 128 MB uncompressed, 500 files, 25 MB per file.",
+        "naano-ai-website-builder",
+    ); ?>
+			</p>
+			<p class="description">
+				<?php esc_html_e(
+        "Security: treat skills as privileged instructions. Only upload archives from trusted sources and audit their contents before enabling them.",
+        "naano-ai-website-builder",
+    ); ?>
+			</p>
+
+			<div style="margin:16px 0;">
+				<input type="file" id="naano-skill-file" accept=".zip,.skill,application/zip">
+				<label style="display:block;margin-top:8px;">
+					<input type="checkbox" id="naano-skill-ai-compress">
+					<?php esc_html_e(
+         "Compress the compiled skill with AI after deterministic processing (optional, one LLM call).",
+         "naano-ai-website-builder",
+     ); ?>
+				</label>
+				<button type="button" class="button button-primary" id="naano-skill-upload-btn" style="margin-top:8px;">
+					<?php esc_html_e("Upload & compile skill", "naano-ai-website-builder"); ?>
+				</button>
+				<span class="naano-loading" id="naano-skill-progress-wrap" style="display:none;margin-left:8px;">
+					<span class="spinner" style="float:none;margin:0 4px 0 0;"></span>
+					<span id="naano-skill-progress-text"></span>
+				</span>
+			</div>
+			<div id="naano-skill-status" style="margin:8px 0;"></div>
+
+			<div id="naano-skills-list">
+				<?php echo class_exists("Naano_Skills_Manager")
+          ? Naano_Skills_Manager::render_admin_list()
+          : ""; ?>
+			</div>
+
+			<hr style="margin:18px 0;">
+			<h3 style="margin:0 0 6px;"><?php esc_html_e("Provider prompt cache", "naano-ai-website-builder"); ?></h3>
+			<p class="description">
+				<?php esc_html_e(
+        "The static skill prompt prefix is pre-warmed on the configured provider automatically after upload. You can re-warm it manually after toggling skills.",
+        "naano-ai-website-builder",
+    ); ?>
+			</p>
+			<button type="button" class="button" id="naano-skill-prewarm-btn">
+				<?php esc_html_e("Prewarm prompt cache now", "naano-ai-website-builder"); ?>
+			</button>
+			<span class="naano-loading" id="naano-skill-prewarm-loading" style="display:none;">
+				<span class="spinner" style="float:none;margin:0 4px 0 0;"></span>
+			</span>
+			<div id="naano-skill-cache-status" style="margin-top:8px;">
+				<?php
+                $naano_cache_status = class_exists("Naano_Skills_Manager")
+                    ? Naano_Skills_Manager::get_cache_status()
+                    : [];
+                if (!empty($naano_cache_status["message"])) {
+                    echo '<span class="description">' .
+                        esc_html((string) $naano_cache_status["message"]) .
+                        "</span>";
+                }
+                ?>
+			</div>
+		</div><!-- /.naano-card -->
+	</div><!-- /.naano-settings-panel#skills -->
 </div>

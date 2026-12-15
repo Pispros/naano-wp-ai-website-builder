@@ -41,6 +41,7 @@ class Naano_LLM_Gemini implements Naano_LLM_Provider_Interface
         string $system_prompt,
         array $messages,
         array $images = [],
+        array $options = [],
     ): string {
         Naano_LLM_Utils::prepare_long_running_request();
 
@@ -79,6 +80,61 @@ class Naano_LLM_Gemini implements Naano_LLM_Provider_Interface
         }
 
         return (string) $text;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function prewarm_prompt(
+        string $system_prompt,
+        array $options = [],
+    ): array {
+        Naano_LLM_Utils::prepare_long_running_request();
+
+        $endpoint =
+            self::API_BASE . rawurlencode($this->model) . ":generateContent";
+        $payload = [
+            "system_instruction" => [
+                "parts" => [["text" => $system_prompt]],
+            ],
+            "contents" => [
+                [
+                    "role" => "user",
+                    "parts" => [["text" => "warmup"]],
+                ],
+            ],
+            "generationConfig" => [
+                "maxOutputTokens" => 8,
+                "temperature" => 1.0,
+                "responseMimeType" => "text/plain",
+            ],
+        ];
+
+        try {
+            $response = $this->request($endpoint, $payload);
+            $usage = is_array($response["usageMetadata"] ?? null)
+                ? $response["usageMetadata"]
+                : [];
+            $cached = (int) ($usage["cachedContentTokenCount"] ?? 0);
+            $message = $cached > 0
+                ? sprintf(
+                    "Gemini prompt cache primed (%d cached tokens reported).",
+                    $cached,
+                )
+                : "Gemini warmup sent (implicit prompt caching is best-effort).";
+            return [
+                "success" => true,
+                "provider" => "gemini",
+                "message" => $message,
+                "usage" => $usage,
+            ];
+        } catch (\Throwable $e) {
+            return [
+                "success" => false,
+                "provider" => "gemini",
+                "message" => $e->getMessage(),
+            ];
+        }
     }
 
     /**

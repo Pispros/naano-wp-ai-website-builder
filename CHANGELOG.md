@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.0.1] - 2026-12-15
+
+### Added
+
+- **Skill validation warnings** — Non-blocking warnings in the Skills list for missing `SKILL.md` (fallback instruction detection used), missing or invalid YAML frontmatter (`name` rules, `description` limits), instruction bodies over 500 lines, condensed instruction bodies, and readable script/tooling warnings.
+
+### Changed
+
+- **Limits aligned with common provider conventions** — Defaults are now 64 MiB ZIP, 128 MiB uncompressed, 500 files and 25 MiB per file (all filterable; new `naano_skill_max_file_bytes` filter). `.skill` archives are accepted alongside `.zip`.
+- **Generic code classification** — `.mjs`/`.cjs` files outside technical folders (`scripts/`, `tools/`, `build/`, `tests/`, `fixtures/`…) are now indexed as retrievable code references instead of always being treated as private scripts; technical folders and executable/tooling extensions remain private and never sent to the LLM.
+- **OpenAI prompt cache routing** — Stable `prompt_cache_key` derived from the static skill prefix and model when skills are active, with a safe retry without the field if a gateway/legacy model rejects it.
+- **Skills settings copy** — The Skills tab description now explains the expected archive layout (standard `SKILL.md` + compatibility fallback), compilation/caching behavior, default limits and a trusted-sources security warning.
+- **Documentation** — Limits, validation behavior, filters and version synchronized in `naano-docs.html`, `README.md` and `readme.txt`.
+
+---
+
+## [3.0.0] - 2026-12-15
+
+### Added
+
+- **Skills (Agent Skills ZIP upload)** — New **Settings → Skills** tab to upload `.zip` skill archives with instructions plus optional `references/`, `scripts/`, `library/` and `assets/` folders. Instruction files are detected heuristically: `SKILL.md` is recommended (anywhere in the skill folder), but `README.md`, `instructions.md`, `guide.md`, `index.md`, `main.md`, or top-level markdown/text files also work. YAML frontmatter (`name`/`description`) is optional — the first heading or folder/zip name is used as fallback. Multiple instruction documents or non-resource top-level folders become separate skills automatically.
+- **Chunked upload** — Skill archives (e.g. 30+ MB asset packs) are uploaded in chunks through dedicated AJAX endpoints, so they work even when `upload_max_filesize`/`post_max_size` are low on shared hosting.
+- **Post-upload compilation** — Each skill is processed once at upload: safe ZIP validation (path traversal, symlinks, zip-bomb limits, forbidden extensions), deterministic instruction cleanup/condensation, reference outline + chunk indexing, asset manifest with public URLs, and generic classification: source-code extensions anywhere (`.mjs`, `.sh`, `.py`, `.php`, …) plus common technical folders (`scripts/`, `tools/`, `build/`, `tests/`, `fixtures/`…) are stored privately and never executed or sent to the LLM; standard boilerplate (`LICENSE`, `NOTICE`, `CHANGELOG`, `LICENSES/`…) is ignored; large reference files (> 64 KB by default) are indexed as outline + summary only (not chunked) to keep retrieval focused. Assets are served by stable URL and never inlined into token-heavy prompts.
+- **Optional AI compression** — After deterministic compilation, an optional one-time LLM compression pass (checkbox at upload) distills the skill instructions into a lossless, compact operating manual while preserving rules, constraints, workflows and resource references. Original deterministic core is kept as fallback.
+- **Progressive-disclosure emulation** — The compiled skill core + resource index are injected into the system prompt via a new `{skills_block}` placeholder, while relevant reference excerpts are selected locally per request (keyword scoring) and injected into the user message. This preserves the cached system prefix across generation/refinement turns. When no skill is active, prompts and payloads are unchanged.
+- **Provider prompt caching + automatic prewarm** — The static system prefix (base prompt + skills + design rules) is sent as a cacheable block when skills are active. Claude uses explicit `cache_control` breakpoints (default 1h TTL, filterable via `naano_skill_cache_ttl`), Kimi uses implicit `prompt_cache_options`, while OpenAI, Gemini and DeepSeek rely on their automatic prefix caches. After upload the provider cache is pre-warmed automatically (Claude `max_tokens: 0` prewarm, lightweight warmup requests for the others), and a manual “Prewarm prompt cache now” button is available in the Skills tab.
+- **Skills admin UI** — Skills list with description, token/char stats, reference/asset/script counts, warnings, active toggle, delete, upload progress and cache prewarm status. Includes a manual re-warm button after toggling skills.
+
+### Changed
+
+- **Version 3.0.0** — Plugin header, constant, readme and changelog updated. No breaking changes for sites without uploaded skills: the historical prompt, provider payloads and generation flow are preserved.
+
+---
+
 ## [2.5.1] - 2026-11-28
 
 ### Changed

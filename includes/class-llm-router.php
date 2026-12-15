@@ -48,6 +48,7 @@ class Naano_LLM_Router
      * @param string $system_prompt System instructions.
      * @param array  $messages      Conversation history.
      * @param array  $images        Optional image data arrays.
+     * @param array  $options       Optional request options (cache/static prefix).
      * @return string Sanitized HTML.
      * @throws RuntimeException On API failure.
      */
@@ -55,9 +56,44 @@ class Naano_LLM_Router
         string $system_prompt,
         array $messages,
         array $images = [],
+        array $options = [],
     ): string {
-        $raw = $this->adapter->send($system_prompt, $messages, $images);
+        $raw = $this->adapter->send(
+            $system_prompt,
+            $messages,
+            $images,
+            $options,
+        );
         return Naano_HTML_Sanitizer::clean($raw);
+    }
+
+    /**
+     * Generate raw text without HTML sanitization (used for skill compression).
+     *
+     * @param string $system_prompt System instructions.
+     * @param array  $messages      Conversation history.
+     * @return string Raw model output.
+     * @throws RuntimeException On API failure.
+     */
+    public function generate_text(
+        string $system_prompt,
+        array $messages,
+    ): string {
+        return $this->adapter->send($system_prompt, $messages, []);
+    }
+
+    /**
+     * Pre-warm the provider prompt cache for a static system prefix.
+     *
+     * @param string $system_prompt Static system prompt prefix.
+     * @param array  $options       Options (cache_ttl).
+     * @return array{success:bool,provider?:string,message?:string,usage?:array}
+     */
+    public function prewarm_static_prompt(
+        string $system_prompt,
+        array $options = [],
+    ): array {
+        return $this->adapter->prewarm_prompt($system_prompt, $options);
     }
 
     // -------------------------------------------------------------------------

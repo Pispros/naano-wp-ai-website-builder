@@ -44,6 +44,14 @@ class Naano_Ajax_Handler
             "naano_test_firecrawl",
             "naano_add_custom_html_section",
             "naano_update_custom_html_section",
+            // Skills management (v3.0.0)
+            "naano_skill_upload_init",
+            "naano_skill_upload_chunk",
+            "naano_skill_finalize_upload",
+            "naano_skill_compress_ai",
+            "naano_skill_toggle",
+            "naano_skill_delete",
+            "naano_skill_prewarm_cache",
             // Site-config + permalink endpoints (v2.2.0)
             "naano_save_site_config",
             "naano_update_permalink",
@@ -1469,6 +1477,228 @@ class Naano_Ajax_Handler
             "slug" => $final_slug,
             "permalink" => $permalink,
             "message" => __("Permalink updated.", "naano-ai-website-builder"),
+        ]);
+    }
+
+    // -------------------------------------------------------------------------
+    // Skills management (v3.0.0)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Start a chunked skill archive upload.
+     */
+    public static function handle_naano_skill_upload_init(): void
+    {
+        check_ajax_referer("naano_builder_nonce", "nonce");
+        if (!current_user_can("manage_options")) {
+            wp_send_json_error([
+                "message" => __("Permission denied.", "naano-ai-website-builder"),
+            ]);
+        }
+
+        $filename = sanitize_file_name(wp_unslash($_POST["filename"] ?? ""));
+        $size = self::get_int("size");
+
+        try {
+            $result = Naano_Skills_Manager::init_upload($filename, $size);
+            wp_send_json_success($result);
+        } catch (\Throwable $e) {
+            wp_send_json_error(["message" => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Append one chunk of a pending skill archive upload.
+     */
+    public static function handle_naano_skill_upload_chunk(): void
+    {
+        check_ajax_referer("naano_builder_nonce", "nonce");
+        if (!current_user_can("manage_options")) {
+            wp_send_json_error([
+                "message" => __("Permission denied.", "naano-ai-website-builder"),
+            ]);
+        }
+
+        $token = sanitize_text_field(wp_unslash($_POST["token"] ?? ""));
+        $index = self::get_int("index");
+        if (
+            empty($_FILES["chunk"]) ||
+            !is_array($_FILES["chunk"]) ||
+            empty($_FILES["chunk"]["tmp_name"])
+        ) {
+            wp_send_json_error([
+                "message" => __("Missing upload chunk.", "naano-ai-website-builder"),
+            ]);
+        }
+        $tmp = (string) $_FILES["chunk"]["tmp_name"];
+        if (!is_uploaded_file($tmp)) {
+            wp_send_json_error([
+                "message" => __("Invalid upload chunk.", "naano-ai-website-builder"),
+            ]);
+        }
+        $chunk_size = (int) ($_FILES["chunk"]["size"] ?? 0);
+        $max_chunk = (int) apply_filters("naano_skill_chunk_max_bytes", 8 * 1024 * 1024);
+        if ($chunk_size <= 0 || $chunk_size > $max_chunk) {
+            wp_send_json_error([
+                "message" => __("Upload chunk size is invalid.", "naano-ai-website-builder"),
+            ]);
+        }
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+        $data = file_get_contents($tmp);
+        if ($data === false) {
+            wp_send_json_error([
+                "message" => __("Could not read upload chunk.", "naano-ai-website-builder"),
+            ]);
+        }
+
+        try {
+            $result = Naano_Skills_Manager::append_chunk($token, $index, $data);
+            wp_send_json_success($result);
+        } catch (\Throwable $e) {
+            wp_send_json_error(["message" => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Finalize a chunked skill upload and compile the archive.
+     */
+    public static function handle_naano_skill_finalize_upload(): void
+    {
+        check_ajax_referer("naano_builder_nonce", "nonce");
+        if (!current_user_can("manage_options")) {
+            wp_send_json_error([
+                "message" => __("Permission denied.", "naano-ai-website-builder"),
+            ]);
+        }
+
+        Naano_LLM_Utils::prepare_long_running_request();
+        $token = sanitize_text_field(wp_unslash($_POST["token"] ?? ""));
+        $filename = sanitize_file_name(wp_unslash($_POST["filename"] ?? ""));
+
+        try {
+            $result = Naano_Skills_Manager::finalize_upload($token, $filename);
+            if (empty($result["skills"])) {
+                $msg =
+                    !empty($result["errors"])
+                        ? implode(" ", (array) $result["errors"])
+                        : __("No skill could be extracted from the archive.", "naano-ai-website-builder");
+                wp_send_json_error([
+                    "message" => $msg,
+                    "html" => $result["html"] ?? "",
+                ]);
+            }
+            wp_send_json_success([
+                "skills" => $result["skills"],
+                "errors" => $result["errors"],
+                "skipped" => $result["skipped"] ?? 0,
+                "html" => $result["html"] ?? "",
+                "message" => sprintf(
+                    __("Skill compiled (%d).", "naano-ai-website-builder"),
+                    count($result["skills"]),
+                ),
+            ]);
+        } catch (\Throwable $e) {
+            wp_send_json_error(["message" => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Optionally compress a compiled skill with the configured LLM.
+     */
+    public static function handle_naano_skill_compress_ai(): void
+    {
+        check_ajax_referer("naano_builder_nonce", "nonce");
+        if (!current_user_can("manage_options")) {
+            wp_send_json_error([
+                "message" => __("Permission denied.", "naano-ai-website-builder"),
+            ]);
+        }
+
+        Naano_LLM_Utils::prepare_long_running_request();
+        $skill_id = sanitize_key(wp_unslash($_POST["skill_id"] ?? ""));
+        $result = Naano_Skills_Manager::compress_skill_with_ai($skill_id);
+        if (empty($result["success"])) {
+            wp_send_json_error($result);
+        }
+        wp_send_json_success($result);
+    }
+
+    /**
+     * Enable or disable a skill.
+     */
+    public static function handle_naano_skill_toggle(): void
+    {
+        check_ajax_referer("naano_builder_nonce", "nonce");
+        if (!current_user_can("manage_options")) {
+            wp_send_json_error([
+                "message" => __("Permission denied.", "naano-ai-website-builder"),
+            ]);
+        }
+
+        $skill_id = sanitize_key(wp_unslash($_POST["skill_id"] ?? ""));
+        $enabled = !empty($_POST["enabled"]) &&
+            sanitize_text_field(wp_unslash($_POST["enabled"])) !== "0";
+        if (!Naano_Skills_Manager::toggle_skill($skill_id, $enabled)) {
+            wp_send_json_error([
+                "message" => __("Skill not found.", "naano-ai-website-builder"),
+            ]);
+        }
+        wp_send_json_success([
+            "message" => $enabled
+                ? __("Skill enabled.", "naano-ai-website-builder")
+                : __("Skill disabled.", "naano-ai-website-builder"),
+            "html" => Naano_Skills_Manager::render_admin_list(),
+        ]);
+    }
+
+    /**
+     * Delete an uploaded skill.
+     */
+    public static function handle_naano_skill_delete(): void
+    {
+        check_ajax_referer("naano_builder_nonce", "nonce");
+        if (!current_user_can("manage_options")) {
+            wp_send_json_error([
+                "message" => __("Permission denied.", "naano-ai-website-builder"),
+            ]);
+        }
+
+        $skill_id = sanitize_key(wp_unslash($_POST["skill_id"] ?? ""));
+        if (!Naano_Skills_Manager::delete_skill($skill_id)) {
+            wp_send_json_error([
+                "message" => __("Skill not found.", "naano-ai-website-builder"),
+            ]);
+        }
+        wp_send_json_success([
+            "message" => __("Skill deleted.", "naano-ai-website-builder"),
+            "html" => Naano_Skills_Manager::render_admin_list(),
+        ]);
+    }
+
+    /**
+     * Pre-warm the provider prompt cache with the static skill prompt.
+     */
+    public static function handle_naano_skill_prewarm_cache(): void
+    {
+        check_ajax_referer("naano_builder_nonce", "nonce");
+        if (!current_user_can("manage_options")) {
+            wp_send_json_error([
+                "message" => __("Permission denied.", "naano-ai-website-builder"),
+            ]);
+        }
+
+        Naano_LLM_Utils::prepare_long_running_request();
+        $result = Naano_Skills_Manager::prewarm_cache();
+        if (empty($result["success"])) {
+            wp_send_json_error([
+                "message" => (string) ($result["message"] ?? __("Prompt cache prewarm failed.", "naano-ai-website-builder")),
+                "provider" => (string) ($result["provider"] ?? ""),
+            ]);
+        }
+        wp_send_json_success([
+            "message" => (string) ($result["message"] ?? __("Prompt cache prewarmed.", "naano-ai-website-builder")),
+            "provider" => (string) ($result["provider"] ?? ""),
+            "usage" => $result["usage"] ?? [],
         ]);
     }
 
