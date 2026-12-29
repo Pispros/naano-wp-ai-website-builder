@@ -4,7 +4,7 @@ Tags: ai, website builder, claude, gemini, page builder
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 3.2.3
+Stable tag: 3.2.5
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -148,6 +148,16 @@ For each service below we list: what the service is, what data is sent, when it 
 No data is sent to any of these services without an explicit user action (clicking a builder button while a corresponding API key is configured). The plugin does not phone home, does not collect telemetry, and does not contact any Naano- or developer-controlled server.
 
 == Changelog ==
+
+= 3.2.5 =
+* Fixed: empty custom-HTML sections no longer save the preview placeholder (“Cliquez pour éditer le HTML”) as real content — the placeholder is never serialized, the HTML editor self-heals previously corrupted sections, and publishing rewrites them cleanly.
+* Fixed: the ♻ recycle and ⧉ duplicate buttons are hidden on section-root wrappers (including custom-HTML blocks) where they had no valid target.
+* Changed: version 3.2.5; docs/README/readme/changelog synchronized.
+
+= 3.2.4 =
+* Fixed: publishing dropped manual section edits — `naano_save_as_page` rebuilt the page from the stale `_naano_sections` meta whenever sections existed and ignored the current builder state. Publish now persists the full current snapshot (sections in order with their type + Global CSS) atomically before assembling the published HTML, and clears the local “Save changes” counters on success.
+* Fixed: “Save changes” now flushes a fresh preview snapshot, sends every section with its `type`, and the save handler preserves it.
+* Changed: version 3.2.4; docs/README/readme/changelog synchronized.
 
 = 3.2.3 =
 * Fixed: homepage not showing the Naano page — a self-heal on `init` clears `page_for_posts` when it points at the same page as `page_on_front` (WordPress then silently serves the blog posts index at `/`, e.g. the default “Hello world!” post), and `maybe_render_standalone_page()` now also serves the configured Naano static front page on a home-like site-root request, accepts `_naano_page_html` without `_naano_standalone`, and rebuilds missing assembled HTML from the stored sections.

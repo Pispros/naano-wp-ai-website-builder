@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.2.5] - 2026-12-28
+
+### Fixed
+
+- **Empty custom-HTML sections no longer store the preview placeholder** — Empty custom-HTML widgets render a builder-only `.naano-custom-html-empty` hint block in the preview, but section serialization (`postSectionHtml`) forwarded that placeholder HTML upstream. Saving/publishing an untouched empty widget then persisted the placeholder as real section content (the front-end showed “Cliquez pour éditer le HTML” and the HTML editor showed the placeholder markup). It is now reported as the clean empty marker; opening the HTML editor also self-heals already-corrupted sections, and publishing rewrites them cleanly.
+- **Builder-only ♻ / ⧉ buttons on section roots** — The recycle and duplicate buttons are now hidden when hovering a `[data-section]` wrapper (including custom-HTML blocks), where they had nothing valid to replace or duplicate and silently did nothing.
+
+### Changed
+
+- Version 3.2.5; docs/README/readme/changelog synchronized.
+
+---
+
+## [3.2.4] - 2026-12-28
+
+### Fixed
+
+- **Section edits lost on Publish** — The Publish endpoint (`naano_save_as_page`) assembled the page from the stale `_naano_sections` post meta whenever any section existed, ignoring the current builder state and the HTML sent by the client. Manual edits made in the preview (text, styles, classes, custom CSS/JS, deletions, moves) — which live in the browser and were only persisted by the separate “Save changes” button — were therefore missing from the live page. Publish now sends a full snapshot of the current sections (in order, with their type) plus Global CSS, and the server persists them atomically before assembling `_naano_page_html`.
+- **“Save changes” could miss edits** — It previously posted only sections flagged dirty and dropped the section `type`. It now flushes a fresh snapshot from the preview iframe, sends every section with its type, and the save handler preserves the type.
+- **Pending DOM edits not yet mirrored** — Added a `naano-request-sections-snapshot` iframe round-trip (`_flushIframeSections()` in `builder.js`) so save/publish always serialize the latest DOM, even for edits that did not emit an input event. After a successful publish the local dirty counters are cleared.
+
+### Changed
+
+- Version 3.2.4; docs/README/readme/changelog synchronized.
+
+---
+
 ## [3.2.3] - 2026-12-28
 
 ### Fixed

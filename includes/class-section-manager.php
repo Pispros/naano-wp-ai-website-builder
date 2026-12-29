@@ -355,6 +355,72 @@ class Naano_Section_Manager
         $this->set_failed_sections($page_id, $kept);
     }
 
+    /**
+     * Replace the stored sections list with a client-provided snapshot,
+     * preserving metadata (type, created) for IDs that already exist and
+     * rebuilding the order from the snapshot.
+     *
+     * Used by the Publish endpoint so the page is assembled from the builder's
+     * CURRENT state (including manual edits not yet pushed through the
+     * separate "Save changes" button).
+     *
+     * @param int   $page_id  WordPress post ID.
+     * @param array $sections Array of ['id' => string, 'type' => string, 'html' => string].
+     * @return int Number of sections written.
+     */
+    public function sync_sections(int $page_id, array $sections): int
+    {
+        $existing = [];
+        foreach ($this->get_sections($page_id) as $sec) {
+            $id = (string) ($sec["id"] ?? "");
+            if ($id !== "") {
+                $existing[$id] = $sec;
+            }
+        }
+
+        $rebuilt = [];
+        $seen = [];
+        foreach ($sections as $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $raw_id = (string) ($entry["id"] ?? "");
+            // Keep the exact ID if it already exists (avoids an accidental
+            // rename/duplicate on IDs with unusual casing); otherwise
+            // normalise like the other section endpoints do.
+            $id = isset($existing[$raw_id])
+                ? $raw_id
+                : sanitize_title($raw_id);
+            if ($id === "" || isset($seen[$id])) {
+                continue;
+            }
+            $seen[$id] = true;
+
+            $prev = $existing[$id] ?? null;
+            $type = sanitize_key((string) ($entry["type"] ?? ""));
+            if ($type === "" && is_array($prev)) {
+                $type = (string) ($prev["type"] ?? "");
+            }
+            if ($type === "") {
+                $type = $id;
+            }
+
+            $rebuilt[] = [
+                "id" => $id,
+                "type" => $type,
+                "html" => (string) ($entry["html"] ?? ""),
+                "order" => count($rebuilt),
+                "created" => is_array($prev)
+                    ? (int) ($prev["created"] ?? time())
+                    : time(),
+                "updated" => time(),
+            ];
+        }
+
+        $this->save_sections($page_id, $rebuilt);
+        return count($rebuilt);
+    }
+
     // -------------------------------------------------------------------------
     // Private helpers
     // -------------------------------------------------------------------------

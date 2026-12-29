@@ -1307,95 +1307,126 @@
         return;
       }
 
-      // Build clean HTML from client-side sectionsData — this is reliable
-      // regardless of what may or may not be stored in the DB on the server.
-      var sectionsHtml = "";
-      NaanoBuilder.sectionsData.forEach(function (sec) {
-        sectionsHtml += sec.html;
-      });
-      var escapedTitle = $("<div>").text(title).html();
-      var fullHtml =
-        '<!DOCTYPE html><html lang="en"><head>' +
-        '<meta charset="UTF-8">' +
-        '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-        "<title>" +
-        escapedTitle +
-        "</title>" +
-        "</head><body>" +
-        sectionsHtml +
-        "</body></html>";
-
       $("#naano-save-page-modal").hide();
       $("#naano-save-page-btn").prop("disabled", true);
 
-      $.post(data.ajaxUrl, {
-        action: "naano_save_as_page",
-        nonce: data.nonce,
-        page_id: NaanoBuilder.pageId,
-        title: title,
-        html: fullHtml,
-      })
-        .done(function (response) {
-          $("#naano-save-page-btn").prop("disabled", false);
-          if (response.success) {
-            // The save endpoint returns the authoritative page ID. Use it for
-            // subsequent calls (especially set-as-homepage) so a newly created
-            // page whose local pageId was still 0/stale is handled correctly.
-            var savedPageId =
-              parseInt(response.data.page_id, 10) || NaanoBuilder.pageId;
-            NaanoBuilder.pageId = savedPageId;
-
-            // Update displayed page name in builder header.
-            $("#naano-current-page-name").text(response.data.title || title);
-
-            NaanoBuilder._toast(
-              NaanoBuilder._i18n(
-                "page_published_html",
-                response.data.view_url,
-                response.data.edit_url,
-              ),
-              "success",
-              6000,
-            );
-
-            // Set as homepage if checkbox was checked.
-            if ($("#naano-set-homepage-chk").is(":checked")) {
-              $.post(data.ajaxUrl, {
-                action: "naano_set_homepage",
-                nonce: data.nonce,
-                page_id: savedPageId,
-              })
-                .done(function (res) {
-                  if (res && res.success) {
-                    NaanoBuilder._toast(
-                      NaanoBuilder._i18n("set_homepage"),
-                      "success",
-                      3500,
-                    );
-                  } else {
-                    NaanoBuilder._toast(
-                      (res && res.data && res.data.message) ||
-                        data.strings.error_generic,
-                      "error",
-                    );
-                  }
-                })
-                .fail(function () {
-                  NaanoBuilder._toast(data.strings.error_generic, "error");
-                });
-            }
-          } else {
-            NaanoBuilder._toast(
-              (response.data && response.data.message) ||
-                data.strings.error_generic,
-              "error",
-            );
-          }
-        })
-        .fail(function () {
-          $("#naano-save-page-btn").prop("disabled", false);
-          NaanoBuilder._toast(data.strings.error_generic, "error");
+      // Ask the preview iframe for a fresh snapshot of every section before
+      // building the payload. This ensures sectionsData holds the very latest
+      // DOM (text/style/class/custom-CSS/JS edits, deletions, moves), even for
+      // changes that did not emit an input event yet.
+      NaanoBuilder._flushIframeSections(function () {
+        // Build clean HTML from client-side sectionsData — this is reliable
+        // regardless of what may or may not be stored in the DB on the server.
+        var sectionsHtml = "";
+        NaanoBuilder.sectionsData.forEach(function (sec) {
+          sectionsHtml += sec.html;
         });
+        var escapedTitle = $("<div>").text(title).html();
+        var fullHtml =
+          '<!DOCTYPE html><html lang="en"><head>' +
+          '<meta charset="UTF-8">' +
+          '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+          "<title>" +
+          escapedTitle +
+          "</title>" +
+          "</head><body>" +
+          sectionsHtml +
+          "</body></html>";
+
+        // Authoritative builder snapshot: the server persists these sections
+        // (and the Global CSS) before assembling the published HTML, so
+        // manual edits no longer need a separate "Save changes" click first.
+        var sectionsPayload = (NaanoBuilder.sectionsData || [])
+          .filter(function (s) {
+            return s && s.id;
+          })
+          .map(function (s) {
+            return {
+              id: s.id,
+              type: s.type || "",
+              html: s.html || "",
+            };
+          });
+        var globalCss = $(".naano-global-css-textarea").first().val() || "";
+
+        $.post(data.ajaxUrl, {
+          action: "naano_save_as_page",
+          nonce: data.nonce,
+          page_id: NaanoBuilder.pageId,
+          title: title,
+          html: fullHtml,
+          sections: JSON.stringify(sectionsPayload),
+          global_css: globalCss,
+        })
+          .done(function (response) {
+            $("#naano-save-page-btn").prop("disabled", false);
+            if (response.success) {
+              // The save endpoint returns the authoritative page ID. Use it for
+              // subsequent calls (especially set-as-homepage) so a newly created
+              // page whose local pageId was still 0/stale is handled correctly.
+              var savedPageId =
+                parseInt(response.data.page_id, 10) || NaanoBuilder.pageId;
+              NaanoBuilder.pageId = savedPageId;
+
+              // Publishing just persisted the current sections + Global CSS,
+              // so mirror that locally: no pending "Save changes" remain.
+              NaanoBuilder._dirtySections = {};
+              NaanoBuilder._dirtyGlobalCss = false;
+              NaanoBuilder._lastSavedGlobalCss = globalCss;
+              NaanoBuilder._refreshSaveChangesBtn();
+
+              // Update displayed page name in builder header.
+              $("#naano-current-page-name").text(response.data.title || title);
+
+              NaanoBuilder._toast(
+                NaanoBuilder._i18n(
+                  "page_published_html",
+                  response.data.view_url,
+                  response.data.edit_url,
+                ),
+                "success",
+                6000,
+              );
+
+              // Set as homepage if checkbox was checked.
+              if ($("#naano-set-homepage-chk").is(":checked")) {
+                $.post(data.ajaxUrl, {
+                  action: "naano_set_homepage",
+                  nonce: data.nonce,
+                  page_id: savedPageId,
+                })
+                  .done(function (res) {
+                    if (res && res.success) {
+                      NaanoBuilder._toast(
+                        NaanoBuilder._i18n("set_homepage"),
+                        "success",
+                        3500,
+                      );
+                    } else {
+                      NaanoBuilder._toast(
+                        (res && res.data && res.data.message) ||
+                          data.strings.error_generic,
+                        "error",
+                      );
+                    }
+                  })
+                  .fail(function () {
+                    NaanoBuilder._toast(data.strings.error_generic, "error");
+                  });
+              }
+            } else {
+              NaanoBuilder._toast(
+                (response.data && response.data.message) ||
+                  data.strings.error_generic,
+                "error",
+              );
+            }
+          })
+          .fail(function () {
+            $("#naano-save-page-btn").prop("disabled", false);
+            NaanoBuilder._toast(data.strings.error_generic, "error");
+          });
+      });
     },
 
     // =====================================================================
@@ -2412,66 +2443,72 @@
     },
 
     /**
-     * POST all dirty section HTML + the global CSS textarea to the server.
+     * POST the current section HTML + the global CSS textarea to the server.
      */
     _saveChanges: function () {
       if (!NaanoBuilder._hasUnsavedChanges()) return;
       var $btn = $("#naano-save-changes-btn").prop("disabled", true);
 
-      // Build the sections payload from sectionsData (which reflects the
-      // current iframe state thanks to naano-element-html-updated events).
-      var dirtyIds = Object.keys(NaanoBuilder._dirtySections);
-      var sectionsPayload = (NaanoBuilder.sectionsData || [])
-        .filter(function (s) {
-          return s && s.id && dirtyIds.indexOf(s.id) !== -1;
+      NaanoBuilder._flushIframeSections(function () {
+        // Send EVERY section (not just the dirty ones) with its type so a
+        // missed dirty-tracking event can never leave an edit unsaved, and
+        // new/custom-html sections keep their type.
+        var sectionsPayload = (NaanoBuilder.sectionsData || [])
+          .filter(function (s) {
+            return s && s.id;
+          })
+          .map(function (s) {
+            return {
+              id: s.id,
+              type: s.type || "",
+              html: s.html || "",
+            };
+          });
+
+        // Read global CSS from the first textarea matching the shared class
+        // (both create-panel and edit-panel share the same value via input
+        // sync, so either is fine).
+        var globalCss = $(".naano-global-css-textarea").first().val() || "";
+
+        $.post(data.ajaxUrl, {
+          action: "naano_save_section_html",
+          nonce: data.nonce,
+          page_id: NaanoBuilder.pageId,
+          sections: JSON.stringify(sectionsPayload),
+          global_css: globalCss,
         })
-        .map(function (s) {
-          return { id: s.id, html: s.html || "" };
-        });
-
-      // Read global CSS from the first textarea matching the shared class
-      // (both create-panel and edit-panel share the same value via input
-      // sync, so either is fine).
-      var globalCss = $(".naano-global-css-textarea").first().val() || "";
-
-      $.post(data.ajaxUrl, {
-        action: "naano_save_section_html",
-        nonce: data.nonce,
-        page_id: NaanoBuilder.pageId,
-        sections: JSON.stringify(sectionsPayload),
-        global_css: globalCss,
-      })
-        .done(function (resp) {
-          if (resp && resp.success) {
-            NaanoBuilder._dirtySections = {};
-            NaanoBuilder._dirtyGlobalCss = false;
-            NaanoBuilder._lastSavedGlobalCss = globalCss;
-            NaanoBuilder._refreshSaveChangesBtn();
-            var saved = (resp.data && resp.data.saved_count) || 0;
-            var savedKey =
-              saved === 1 ? "saved_n_sections" : "saved_n_sections_plural";
-            var savedMsg = NaanoBuilder._i18n(savedKey, saved);
-            if (resp.data && resp.data.global_css_saved) {
-              savedMsg += NaanoBuilder._i18n("and_global_css");
+          .done(function (resp) {
+            if (resp && resp.success) {
+              NaanoBuilder._dirtySections = {};
+              NaanoBuilder._dirtyGlobalCss = false;
+              NaanoBuilder._lastSavedGlobalCss = globalCss;
+              NaanoBuilder._refreshSaveChangesBtn();
+              var saved = (resp.data && resp.data.saved_count) || 0;
+              var savedKey =
+                saved === 1 ? "saved_n_sections" : "saved_n_sections_plural";
+              var savedMsg = NaanoBuilder._i18n(savedKey, saved);
+              if (resp.data && resp.data.global_css_saved) {
+                savedMsg += NaanoBuilder._i18n("and_global_css");
+              }
+              NaanoBuilder._toast(savedMsg, "success");
+            } else {
+              NaanoBuilder._toast(
+                (resp && resp.data && resp.data.message) ||
+                  NaanoBuilder._i18n("save_failed"),
+                "error",
+              );
             }
-            NaanoBuilder._toast(savedMsg, "success");
-          } else {
+          })
+          .fail(function () {
             NaanoBuilder._toast(
-              (resp && resp.data && resp.data.message) ||
-                NaanoBuilder._i18n("save_failed"),
+              NaanoBuilder._i18n("save_failed_network"),
               "error",
             );
-          }
-        })
-        .fail(function () {
-          NaanoBuilder._toast(
-            NaanoBuilder._i18n("save_failed_network"),
-            "error",
-          );
-        })
-        .always(function () {
-          $btn.prop("disabled", false);
-        });
+          })
+          .always(function () {
+            $btn.prop("disabled", false);
+          });
+      });
     },
 
     /**
@@ -2941,10 +2978,13 @@
         '  recycleBtn.style.top=y+"px";',
         '  duplicateBtn.style.top=(y+step)+"px";',
         '  recycleBtn.style.display="flex";',
-        // A custom-HTML wrapper IS the [data-section] node itself, so
-        // there's nothing meaningful to clone without duplicating the
-        // section id — hide the duplicate option there.
-        '  duplicateBtn.style.display=hoverElForRecycle.hasAttribute("data-section")?"none":"flex";',
+        // A [data-section] wrapper (including a custom-HTML block, which
+        // IS the wrapper itself) cannot be replaced or cloned without
+        // duplicating/destroying the section id — hide both actions there
+        // instead of showing buttons that silently do nothing.
+        "  var onSectionRoot=hoverElForRecycle.hasAttribute('data-section');",
+        '  recycleBtn.style.display=onSectionRoot?"none":"flex";',
+        '  duplicateBtn.style.display=onSectionRoot?"none":"flex";',
         "}",
         "window.addEventListener('scroll',positionRecycleBtn,{passive:true});",
         "window.addEventListener('resize',positionRecycleBtn,{passive:true});",
@@ -3245,6 +3285,30 @@
         // user-applied custom CSS keeps targeting the right element.
         "function postSectionHtml(sectionEl){",
         "  if(!sectionEl)return;",
+        // Builder-only placeholder detection: empty custom-HTML widgets
+        // render a .naano-custom-html-empty hint block so they occupy space
+        // in the preview. That hint must NEVER be serialized back into the
+        // stored section HTML — otherwise a brand-new empty widget gets the
+        // placeholder markup baked into its content (and the HTML editor
+        // then shows the placeholder source). Report our empty marker
+        // instead so the server keeps/re-stores a clean empty widget.
+        "  var phEl=sectionEl.querySelector('.naano-custom-html-empty');",
+        "  if(phEl){",
+        "    var hasOther=false;",
+        "    for(var pi=0;pi<sectionEl.children.length;pi++){",
+        "      var pch=sectionEl.children[pi];",
+        "      if(pch===phEl)continue;",
+        "      var ptag=pch.tagName.toLowerCase();",
+        "      if(ptag==='style'||ptag==='script')continue;",
+        "      hasOther=true;break;",
+        "    }",
+        "    if(!hasOther){",
+        '      window.parent.postMessage({type:"naano-element-html-updated",',
+        '        sectionId:sectionEl.getAttribute("data-section"),',
+        '        html:"<!-- naano:custom-html:empty -->"},"*");',
+        "      return;",
+        "    }",
+        "  }",
         "  var clone=sectionEl.cloneNode(true);",
         "  function stripInternal(node){",
         "    if(node.nodeType!==1)return;",
@@ -3804,6 +3868,16 @@
         "    if(sec)postSectionHtml(sec);",
         "  }",
 
+        // Parent asks for a fresh snapshot of every section before a
+        // save/publish. Ensures the latest DOM state (including edits that
+        // did not fire an input event yet) is mirrored into sectionsData
+        // before the parent builds its payload.
+        '  if(m.type==="naano-request-sections-snapshot"){',
+        '    document.querySelectorAll("[data-section]").forEach(function(sec){postSectionHtml(sec);});',
+        '    window.parent.postMessage({type:"naano-sections-snapshot-done"},"*");',
+        "    return;",
+        "  }",
+
         // ── Navigator: tree snapshot / select / move ────────────────
         // The parent panel is sandboxed away from this DOM, so every
         // action that needs real elements round-trips through these
@@ -3952,6 +4026,42 @@
       if (iframe && iframe.contentWindow) {
         iframe.contentWindow.postMessage(msg, "*");
       }
+    },
+
+    /**
+     * Ask the live-preview iframe to post a fresh snapshot of every section,
+     * then invoke `callback` once all snapshots have been processed (or after
+     * a short timeout when the iframe is missing/unresponsive).
+     *
+     * Guarantees sectionsData mirrors the latest DOM before a save/publish,
+     * even for edits that did not emit an input event.
+     *
+     * @param {Function} callback
+     */
+    _flushIframeSections: function (callback) {
+      var called = false;
+      var iframe = document.getElementById("naano-live-preview");
+      if (!iframe || !iframe.contentWindow) {
+        callback();
+        return;
+      }
+
+      var finish = function () {
+        if (called) return;
+        called = true;
+        window.removeEventListener("message", onMessage);
+        callback();
+      };
+
+      var onMessage = function (e) {
+        if (e.data && e.data.type === "naano-sections-snapshot-done") {
+          finish();
+        }
+      };
+
+      window.addEventListener("message", onMessage);
+      NaanoBuilder._iframePost({ type: "naano-request-sections-snapshot" });
+      setTimeout(finish, 400);
     },
 
     /**
@@ -5017,11 +5127,33 @@
       // Treat anything that's whitespace-only OR our server-side empty
       // marker comment as a truly blank textarea — the user shouldn't
       // see "<!-- naano:custom-html:empty -->" in the box.
-      if (
-        !current.trim() ||
-        current.trim() === "<!-- naano:custom-html:empty -->"
-      ) {
+      var isEmpty = !current.trim() ||
+        current.trim() === "<!-- naano:custom-html:empty -->";
+      // Self-heal legacy corruption: an empty custom-HTML widget may have
+      // had the preview's placeholder block serialized into its stored HTML
+      // by an earlier version. Detect placeholder-only markup and treat it
+      // as empty again (and normalise the in-memory copy so the next save /
+      // publish rewrites the clean marker to the server).
+      if (!isEmpty) {
+        var probe = document.createElement("div");
+        probe.innerHTML = current;
+        var ph = probe.querySelector(".naano-custom-html-empty");
+        if (ph) {
+          var rest = probe.cloneNode(true);
+          var restPh = rest.querySelector(".naano-custom-html-empty");
+          if (restPh) restPh.parentNode.removeChild(restPh);
+          if (
+            !rest.textContent.trim() &&
+            !rest.querySelector("img,svg,video,canvas,iframe,picture")
+          ) {
+            isEmpty = true;
+          }
+        }
+      }
+      if (isEmpty) {
         current = "";
+        NaanoBuilder.sectionsData[idx].html =
+          "<!-- naano:custom-html:empty -->";
       }
       NaanoBuilder._customHtmlEditingId = sectionId;
       $("#naano-custom-html-editor-input").val(current);

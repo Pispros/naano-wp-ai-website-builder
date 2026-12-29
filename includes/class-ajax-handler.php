@@ -949,7 +949,13 @@ class Naano_Ajax_Handler
             // Empty html with section_id is the "delete this section"
             // signal from the client-side delete-element flow when it
             // empties an entire section.
-            $manager->update_section($page_id, $section_id, $html);
+            $section_type = sanitize_key((string) ($entry["type"] ?? ""));
+            $manager->update_section(
+                $page_id,
+                $section_id,
+                $html,
+                $section_type,
+            );
             $saved++;
         }
 
@@ -1015,7 +1021,11 @@ class Naano_Ajax_Handler
     /**
      * Save assembled HTML as a real WordPress page.
      *
-     * POST: page_id, title
+     * POST: page_id, title, sections (JSON snapshot), global_css, html
+     *
+     * The `sections` snapshot (and `global_css`) are persisted before the
+     * page is assembled so manual edits currently in the builder are always
+     * included in the published HTML.
      */
     public static function handle_naano_save_as_page(): void
     {
@@ -1039,11 +1049,60 @@ class Naano_Ajax_Handler
             ]);
         }
 
+        if (!current_user_can("edit_post", $page_id)) {
+            wp_send_json_error([
+                "message" => __(
+                    "You cannot edit this page.",
+                    "naano-ai-website-builder",
+                ),
+            ]);
+        }
+
         $manager = new Naano_Section_Manager();
         $title =
             $title ?:
             (get_the_title($page_id) ?:
             __("AI Generated Page", "naano-ai-website-builder"));
+
+        // Persist the builder's CURRENT section snapshot (HTML, order, type)
+        // and Global CSS BEFORE assembling the published HTML. Manual edits
+        // made in the preview live in the client's sectionsData and are only
+        // written to post meta by the separate "Save changes" button; without
+        // this sync, Publish would reassemble the page from the stale DB copy
+        // and silently drop every unsaved modification.
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+        $posted_sections = json_decode(
+            (string) wp_unslash($_POST["sections"] ?? ""),
+            true,
+        );
+        if (is_array($posted_sections) && !empty($posted_sections)) {
+            $clean_sections = [];
+            foreach ($posted_sections as $entry) {
+                if (!is_array($entry)) {
+                    continue;
+                }
+                $raw_html = (string) ($entry["html"] ?? "");
+                $clean_sections[] = [
+                    "id" => (string) ($entry["id"] ?? ""),
+                    "type" => (string) ($entry["type"] ?? ""),
+                    "html" =>
+                        $raw_html === ""
+                            ? ""
+                            : Naano_HTML_Sanitizer::clean($raw_html),
+                ];
+            }
+            if (!empty($clean_sections)) {
+                $manager->sync_sections($page_id, $clean_sections);
+            }
+        }
+
+        if (array_key_exists("global_css", $_POST)) {
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+            $global_css = wp_strip_all_tags(
+                (string) wp_unslash($_POST["global_css"]),
+            );
+            $manager->set_global_css($page_id, $global_css);
+        }
 
         // Prefer server-side HTML assembly: it injects the platform's CSS
         // reset (html,body{margin:0;padding:0}) and the user's "Global CSS"
