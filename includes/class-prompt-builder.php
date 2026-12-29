@@ -109,6 +109,11 @@ class Naano_Prompt_Builder
         "\n" .
         "<!-- Section content -->\n" .
         "\n" .
+        "<!-- Only if JavaScript is required/allowed (e.g. header mobile/tablet nav toggle) -->\n" .
+        "<script>\n" .
+        "/* Single scoped vanilla JS block — must stay INSIDE the section */\n" .
+        "</script>\n" .
+        "\n" .
         "</section>\n" .
         "\n" .
         "<!-- END:SECTION_ID -->\n" .
@@ -196,13 +201,22 @@ class Naano_Prompt_Builder
         "\n" .
         "JavaScript is FORBIDDEN by default.\n" .
         "\n" .
+        "MANDATORY EXCEPTION — HEADER / MOBILE-TABLET NAVIGATION:\n" .
+        "\n" .
+        "If the section is a header (or contains any navigation) with a\n" .
+        "hamburger button, mobile/tablet menu, drawer or off-canvas nav,\n" .
+        "you MUST generate the vanilla JavaScript open/close toggle.\n" .
+        "This is NOT optional — never fall back to a CSS-only hack and\n" .
+        "never omit the script for header/navigation mobile and tablet menus.\n" .
+        "\n" .
         "Use JavaScript ONLY when it is genuinely required\n" .
         "for essential interaction that cannot be achieved\n" .
         "properly with semantic HTML and CSS alone.\n" .
         "\n" .
         "JavaScript IS allowed for:\n" .
         "\n" .
-        "* mobile navigation toggles\n" .
+        "* mobile navigation toggles — REQUIRED for header/navigation\n" .
+        "  sections with a hamburger or mobile/tablet menu\n" .
         "* accordion or collapsible content\n" .
         "* accessible tabs\n" .
         "* dropdown menus\n" .
@@ -245,6 +259,8 @@ class Naano_Prompt_Builder
         "* use vanilla JavaScript ONLY\n" .
         "* keep code concise and production-quality\n" .
         "* use a single scoped <script> block\n" .
+        "* place the <script> INSIDE the <section>, before </section>\n" .
+        "  and before the END marker\n" .
         "* avoid global variables\n" .
         "* avoid inline event handlers\n" .
         "* avoid unnecessary event listeners\n" .
@@ -264,7 +280,8 @@ class Naano_Prompt_Builder
         "\n" .
         "Do not generate JavaScript unless the lack of\n" .
         "JavaScript would create a real usability\n" .
-        "or accessibility issue.\n" .
+        "or accessibility issue — except the required\n" .
+        "header mobile/tablet navigation toggle above.\n" .
         "\n" .
         "The final output must remain primarily HTML and CSS.\n" .
         "\n" .

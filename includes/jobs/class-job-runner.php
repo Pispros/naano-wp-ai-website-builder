@@ -1455,7 +1455,8 @@ class Naano_Job_Runner
             "- No markdown\n" .
             "- No explanations\n" .
             "- No code fences\n" .
-            "- No JavaScript\n" .
+            "- JavaScript is allowed ONLY for the essential interactions listed in the JAVASCRIPT POLICY above (header/navigation mobile & tablet menu toggle, accordions, tabs, dropdown menus, modals, explicitly requested interactions)\n" .
+            "- REQUIRED EXCEPTION: any header/navigation section with a hamburger or mobile/tablet menu MUST include a working vanilla JavaScript open/close toggle in one scoped <script> block placed INSIDE the <section> before </section> and before the END marker — never omit it and never replace it with a CSS-only hack\n" .
             "- No React/Vue/Angular syntax\n" .
             "- No inline styles\n" .
             "- No external libraries\n" .
@@ -1552,6 +1553,10 @@ class Naano_Job_Runner
             "- Ensure the section looks deploy-ready\n" .
             "- Ensure the section feels agency-quality\n" .
             "- Ensure the section looks intentionally designed\n\n" .
+            "7. INTERACTION\n" .
+            "- Header/navigation sections MUST keep (or add if missing) the working vanilla JS open/close toggle for the mobile/tablet menu\n" .
+            "- Keep the single scoped <script> INSIDE the <section>, before </section> and before the END marker\n" .
+            "- Keep allowed interactions (accordions, tabs, modals, dropdowns) functional\n\n" .
             $marker;
     }
 

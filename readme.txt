@@ -4,7 +4,7 @@ Tags: ai, website builder, claude, gemini, page builder
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 3.2.5
+Stable tag: 3.2.6
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -148,6 +148,11 @@ For each service below we list: what the service is, what data is sent, when it 
 No data is sent to any of these services without an explicit user action (clicking a builder button while a corresponding API key is configured). The plugin does not phone home, does not collect telemetry, and does not contact any Naano- or developer-controlled server.
 
 == Changelog ==
+
+= 3.2.6 =
+* Fixed: custom-HTML content was rendered as placeholder and overwritten when it contained no visible text/media (embeds, widget containers, styled empty blocks, etc.). Only truly blank HTML or the explicit empty marker now triggers the builder placeholder; any user markup is preserved and saved verbatim.
+* Fixed: a custom-HTML section can now be opened in its raw-HTML editor from the section list even when it renders with zero height in the preview.
+* Changed: version 3.2.6; docs/README/readme/changelog synchronized.
 
 = 3.2.5 =
 * Fixed: empty custom-HTML sections no longer save the preview placeholder (“Cliquez pour éditer le HTML”) as real content — the placeholder is never serialized, the HTML editor self-heals previously corrupted sections, and publishing rewrites them cleanly.

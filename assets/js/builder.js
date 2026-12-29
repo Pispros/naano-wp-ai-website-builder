@@ -777,6 +777,21 @@
       // User just picked a section in the sidebar (or via iframe click) —
       // ask the iframe to scroll to it as well as highlight it.
       NaanoBuilder._updateEditPanelState({ scroll: true });
+
+      // Custom-HTML sections have their own raw-HTML editor (no AI prompt).
+      // Opening it whenever the widget is picked from the section list makes
+      // it editable even when its markup renders with zero height in the
+      // preview and therefore can't be clicked inside the iframe.
+      if (NaanoBuilder.editingSectionIds.indexOf(sectionId) !== -1) {
+        var secIdx = NaanoBuilder._findSectionIndex(sectionId);
+        if (
+          secIdx !== -1 &&
+          NaanoBuilder.sectionsData[secIdx] &&
+          NaanoBuilder.sectionsData[secIdx].type === "custom-html"
+        ) {
+          NaanoBuilder._openCustomHtmlEditor(sectionId);
+        }
+      }
     },
 
     /**
@@ -2794,21 +2809,22 @@
         // the user-pasted markup stays exactly as they wrote it.
         var isCustom = sec.type === "custom-html";
         var customAttr = isCustom ? ' data-naano-custom-html="1"' : "";
-        // Pick the body. Three states count as "empty" and trigger the
-        // visible placeholder so the user can SEE and CLICK the widget:
+        // Pick the body. Only truly blank content triggers the visible
+        // placeholder so the user can SEE and CLICK a fresh empty widget:
         //   1. Stored html is literally empty / whitespace only
-        //   2. Stored html is just our server-side marker comment
-        //   3. Stored html has tags but no visible content (e.g. <p></p>)
-        // We deliberately don't strip media tags from the visibility
-        // check — an <img> alone IS visible content.
+        //   2. Stored html is just our server-side empty marker comment
+        // IMPORTANT: never use a "has no visible text/media" heuristic here.
+        // Legitimate user HTML can have no text at all (embeds, widget
+        // containers, styled empty boxes, forms/icons, etc.). Treating it as
+        // empty would show the placeholder instead of their content — and
+        // the next Save changes / Publish would serialize the placeholder
+        // back as the empty marker, overwriting the saved HTML for good.
         var body = sec.html || "";
         var bodyTrimmed = body.trim();
         var isEmpty =
           isCustom &&
           (!bodyTrimmed ||
-            bodyTrimmed === "<!-- naano:custom-html:empty -->" ||
-            (!body.replace(/<[^>]*>/g, "").trim() &&
-              !/<img|<iframe|<svg|<video|<canvas|<picture|<embed/i.test(body)));
+            bodyTrimmed === "<!-- naano:custom-html:empty -->");
         if (isEmpty) {
           body = emptyCustomHtmlPlaceholder;
         }

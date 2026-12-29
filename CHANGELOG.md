@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.2.6] - 2026-12-28
+
+### Fixed
+
+- **Custom-HTML content treated as empty and overwritten** — `_buildIframeSrcdoc()` used a “no visible text or media” heuristic to decide whether a custom-HTML widget was empty. Legitimate custom HTML without text (embeds, widget containers, styled empty blocks, etc.) was rendered as the builder placeholder — and the next Save changes / Publish serialized that placeholder back as the empty marker, wiping the saved markup. Now only truly blank HTML/whitespace or the explicit `<!-- naano:custom-html:empty -->` marker triggers the placeholder; any user markup is preserved verbatim.
+- **Custom-HTML editable from the section list** — Picking a custom-HTML section in the sidebar opens its raw-HTML editor even when its markup renders with zero height in the preview and can't be clicked in the iframe.
+
+### Changed
+
+- Version 3.2.6; docs/README/readme/changelog synchronized.
+
+---
+
 ## [3.2.5] - 2026-12-28
 
 ### Fixed

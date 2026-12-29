@@ -57,6 +57,20 @@ class Naano_Payload_Compressor {
 	 * @return string Minified HTML.
 	 */
 	public static function minify_html( string $html ): string {
+		// Preserve <script> bodies verbatim: collapsing whitespace inside
+		// JavaScript breaks single-line comments (// ...), template
+		// literals and ASI-sensitive code.
+		$scripts = [];
+		$html    = preg_replace_callback(
+			'/<script\b[^>]*>[\s\S]*?<\/script>/i',
+			static function ( array $matches ) use ( &$scripts ): string {
+				$key             = '__NAANO_SCRIPT_' . count( $scripts ) . '__';
+				$scripts[ $key ] = $matches[0];
+				return $key;
+			},
+			$html
+		) ?? $html;
+
 		// Preserve section markers before stripping comments.
 		$placeholders = [];
 		$html         = preg_replace_callback(
@@ -78,8 +92,9 @@ class Naano_Payload_Compressor {
 		// Remove space between tags.
 		$html = preg_replace( '/>\s+</', '><', $html ) ?? $html;
 
-		// Restore section markers.
+		// Restore section markers then script blocks verbatim.
 		$html = str_replace( array_keys( $placeholders ), array_values( $placeholders ), $html );
+		$html = str_replace( array_keys( $scripts ), array_values( $scripts ), $html );
 
 		return trim( $html );
 	}
