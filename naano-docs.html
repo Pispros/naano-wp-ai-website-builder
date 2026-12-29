@@ -1127,8 +1127,8 @@
                             <polyline points="7 10 12 15 17 10" />
                             <line x1="12" y1="15" x2="12" y2="3" />
                         </svg>
-                        <span data-lang="en">Download 3.0.1</span>
-                        <span data-lang="fr">Télécharger 3.0.1</span>
+                        <span data-lang="en">Download 3.2.3</span>
+                        <span data-lang="fr">Télécharger 3.2.3</span>
                     </a>
                 </div>
             </div>
@@ -1366,7 +1366,7 @@
                 <!-- INTRODUCTION ─────────────────────────────── -->
                 <section id="introduction">
                     <div class="hero-glow"></div>
-                    <span class="eyebrow">Documentation · 3.0.1</span>
+                    <span class="eyebrow">Documentation · 3.2.3</span>
                     <h1 class="hero" data-lang="en">
                         Build complete WordPress sites,
                         <em>section by section</em>, with the LLM of your
@@ -1433,87 +1433,53 @@
                         <span class="callout__icon">i</span>
                         <div class="callout__body">
                             <p class="callout__title" data-lang="en">
-                                What's new in 3.0.1
+                                What's new in 3.2.3
                             </p>
                             <p class="callout__title" data-lang="fr">
-                                Nouveautés de la version 3.0.1
+                                Nouveautés de la version 3.2.3
                             </p>
                             <p data-lang="en">
-                                Version 3.0.1 aligns skill limits and validation
-                                with common Agent Skills conventions and adds
-                                frontmatter warnings, retrievable
-                                <code>.mjs</code>/<code>.cjs</code> code references
-                                outside technical folders and a stable OpenAI
-                                <code>prompt_cache_key</code>. Version 3.0.0 adds
-                                <strong>Skills</strong>: upload Agent Skills as
-                                <code>.zip</code> or <code>.skill</code> archives from
-                                <strong>Settings → Skills</strong>. Instructions
-                                are detected from <code>SKILL.md</code> (recommended,
-                                anywhere in the skill folder), <code>README.md</code>,
-                                <code>instructions.md</code>, <code>guide.md</code>,
-                                <code>index.md</code>, <code>main.md</code> or any
-                                top-level markdown/text file. YAML frontmatter is
-                                optional; without it the first heading or the
-                                folder/zip name is used as skill name. Archives upload
-                                in chunks, are compiled once at upload (deterministic
-                                cleanup plus optional AI compression), and inject a
-                                compact skill core + resource index into the system
-                                prompt. Relevant reference excerpts are retrieved per
-                                request, assets are served by URL and scripts are
-                                never executed or sent to the LLM. When skills are
-                                active, the static prompt prefix is cached on the
-                                configured provider — Claude uses explicit
-                                <code>cache_control</code> breakpoints (1h TTL by
-                                default), Kimi uses implicit
-                                <code>prompt_cache_options</code>, OpenAI sends
-                                a stable <code>prompt_cache_key</code> derived
-                                from the static prefix/model, and Gemini /
-                                DeepSeek benefit from their automatic prefix
-                                caches. The cache is pre-warmed automatically
-                                after upload and can be re-warmed from the Skills
-                                tab. Without active skills, the generation flow is
-                                unchanged.
+                                Version 3.2.3 fixes the homepage not showing the Naano page: if the same page is selected as both the static front page and the posts page (<code>page_on_front</code> = <code>page_for_posts</code>), WordPress silently serves the blog posts index at <code>/</code> (e.g. the default “Hello world!” post) instead of the front page — a self-heal now clears the conflicting <code>page_for_posts</code> option before the main query, <code>maybe_render_standalone_page()</code> falls back to the configured Naano static front page on a home-like site-root request, and publishing or setting the homepage now purges the common page caches (LiteSpeed, WP Rocket, W3TC, WP Super Cache, …). Version 3.2.2 removes the slug requirement for the homepage permalink in the pages list (root "/" shown; empty slug accepted for the static front page). Version 3.2.1 fixed the Set as homepage publish flow (authoritative saved page ID, static front page rendering, page validation/publication). Version 3.2.0 adds native provider skill
+                                artifacts for OpenAI and Anthropic: each uploaded
+                                skill is packaged once as a canonical versioned
+                                bundle, uploaded to <code>/v1/skills</code>, and
+                                mounted in every generation, section update and
+                                refinement prompt by <code>skill_id</code> +
+                                <code>version</code> (OpenAI Responses API +
+                                hosted shell <code>skill_reference</code>;
+                                Anthropic Messages API
+                                <code>container.skills</code> + code execution
+                                tool). The prompt explicitly forces usage with a
+                                <code>SKILL ARTIFACTS — MANDATORY</code> system
+                                block and per-message enforcement listing the IDs.
+                                If the artifact upload fails on these providers,
+                                generation is blocked with a clear error.
+                                Gemini, Kimi and DeepSeek have no native skill
+                                artifact API and keep the hybrid full-injection
+                                fallback; without active skills, the traditional
+                                prompt flow is unchanged.
                             </p>
                             <p data-lang="fr">
-                                La version 3.0.1 aligne les limites et la
-                                validation des skills sur les conventions Agent
-                                Skills courantes et ajoute des avertissements de
-                                frontmatter, des références de code
-                                <code>.mjs</code>/<code>.cjs</code> récupérables
-                                hors dossiers techniques et un
-                                <code>prompt_cache_key</code> OpenAI stable. La
-                                version 3.0.0 ajoute les
-                                <strong>Skills</strong> : importez des Agent Skills
-                                sous forme d'archives <code>.zip</code> ou
-                                <code>.skill</code> depuis
-                                <strong>Réglages → Skills</strong>. Les instructions
-                                sont détectées depuis <code>SKILL.md</code> (recommandé,
-                                n'importe où dans le dossier), <code>README.md</code>,
-                                <code>instructions.md</code>, <code>guide.md</code>,
-                                <code>index.md</code>, <code>main.md</code> ou tout
-                                fichier markdown/texte à la racine. Le frontmatter
-                                YAML est optionnel ; sans lui, le premier titre ou le
-                                nom du dossier/zip sert de nom au skill. Les archives
-                                sont envoyées par morceaux, compilées une fois à
-                                l'import (nettoyage déterministe + compression IA
-                                optionnelle), puis injectées dans le prompt système
-                                sous forme de noyau compact + index de ressources. Les
-                                extraits de références pertinents sont récupérés par
-                                requête, les assets sont servis par URL et les scripts
-                                ne sont jamais exécutés ni envoyés au LLM. Quand des
-                                skills sont actifs, le préfixe statique du prompt est
-                                mis en cache chez le fournisseur configuré — Claude
-                                utilise des points de cassure explicites
-                                <code>cache_control</code> (TTL 1h par défaut), Kimi
-                                utilise <code>prompt_cache_options</code> en mode
-                                implicite, OpenAI envoie un
-                                <code>prompt_cache_key</code> stable dérivé du
-                                préfixe statique/modèle, et Gemini / DeepSeek
-                                bénéficient de leurs caches de préfixe
-                                automatiques. Le cache est
-                                préchauffé automatiquement après l'import et peut être
-                                relancé depuis l'onglet Skills. Sans skill actif, le
-                                flux de génération reste inchangé.
+                                La version 3.2.3 corrige la page d'accueil qui n'affichait pas la page Naano : si la même page est choisie comme page d'accueil statique et comme page des articles (<code>page_on_front</code> = <code>page_for_posts</code>), WordPress affiche silencieusement l'index des articles sur « / » (par ex. l'article « Hello world! ») au lieu de la page d'accueil — un self-heal efface désormais l'option <code>page_for_posts</code> en conflit avant la requête principale, <code>maybe_render_standalone_page()</code> se replie sur la page d'accueil statique Naano configurée lors d'une requête « home-like » à la racine du site, et la publication ou le réglage de la page d'accueil purge les caches de page courants (LiteSpeed, WP Rocket, W3TC, WP Super Cache, …). La version 3.2.2 supprime l'exigence de slug pour le permalien de la page d'accueil dans la liste des pages (racine « / » affichée ; slug vide accepté pour la front page statique). La version 3.2.1 corrige le flux « Set as homepage » (ID de page sauvegardé, rendu de la page d'accueil statique, validation/publication). La version 3.2.0 ajoute les artifacts natifs de
+                                skills pour OpenAI et Anthropic : chaque skill
+                                importé est empaqueté une fois en bundle canonique
+                                versionné, envoyé sur <code>/v1/skills</code>, puis
+                                monté dans chaque prompt de génération, mise à jour
+                                de section et raffinement via
+                                <code>skill_id</code> + <code>version</code>
+                                (OpenAI Responses API + hosted shell
+                                <code>skill_reference</code> ; Anthropic Messages
+                                API <code>container.skills</code> + outil
+                                d'exécution de code). Le prompt force très
+                                explicitement l'usage avec un bloc système
+                                <code>SKILL ARTIFACTS — MANDATORY</code> et un
+                                rappel par message listant les IDs. Si l'upload de
+                                l'artifact échoue sur ces fournisseurs, la
+                                génération est bloquée avec une erreur claire.
+                                Gemini, Kimi et DeepSeek n'ont pas d'API native
+                                d'artifact et conservent le fallback hybride par
+                                injection complète ; sans skill actif, le flux
+                                traditionnel reste inchangé.
                             </p>
                         </div>
                     </div>
@@ -1667,7 +1633,7 @@
                                 Grab the
                                 <code>naano-ai-website-builder.zip</code> from
                                 the project's GitHub releases. Click the
-                                <strong>Download 3.0.1</strong> button in the
+                                <strong>Download 3.2.3</strong> button in the
                                 top-right of this page.
                             </p>
                         </li>
@@ -1713,7 +1679,7 @@
                                 Récupérez le fichier
                                 <code>naano-ai-website-builder.zip</code> depuis
                                 les releases GitHub du projet. Cliquez sur le
-                                <strong>Download 3.0.1</strong> en haut à droite
+                                <strong>Download 3.2.3</strong> en haut à droite
                                 de cette page.
                             </p>
                         </li>
@@ -4215,11 +4181,65 @@ event.<span class="c-fn">preventDefault</span>();      <span class="c-cm">// nee
                         confiance et auditez leur contenu avant de les activer.
                     </p>
 
-                    <pre><span class="code-head"><span class="lang-tag">archive layout</span><button class="copy-btn">Copy</button></span><code>taste-skill/
+                                        <div class="callout callout--info">
+                        <span class="callout__icon">i</span>
+                        <div class="callout__body">
+                            <p class="callout__title" data-lang="en">
+                                Native skill artifacts: OpenAI &amp; Anthropic only
+                            </p>
+                            <p class="callout__title" data-lang="fr">
+                                Artifacts natifs de skills : OpenAI et Anthropic uniquement
+                            </p>
+                            <p data-lang="en">
+                                Native provider skill artifacts are only available on
+                                <strong>OpenAI</strong> and <strong>Anthropic</strong>,
+                                because they are the only providers with an API that
+                                mounts an uploaded skill in a generation request:
+                                OpenAI exposes versioned <code>/v1/skills</code> +
+                                <code>skill_reference</code> in the
+                                <strong>Responses API hosted shell</strong>, and
+                                Anthropic exposes <code>/v1/skills</code> +
+                                <code>container.skills</code> with the
+                                <strong>code execution tool</strong> in the
+                                <strong>Messages API</strong>. Gemini, Kimi and
+                                DeepSeek have no native skill-artifact API (Gemini
+                                only offers context caching and a Files API;
+                                Kimi/DeepSeek only implicit prefix caching), so they
+                                automatically use the hybrid fallback: full skill
+                                text injected into the prompt with mandatory
+                                instructions. Without active skills, the traditional
+                                flow is used everywhere.
+                            </p>
+                            <p data-lang="fr">
+                                Les artifacts natifs de skills ne sont disponibles que
+                                sur <strong>OpenAI</strong> et
+                                <strong>Anthropic</strong>, car ce sont les seuls
+                                fournisseurs avec une API qui monte un skill importé
+                                dans une requête de génération : OpenAI expose des
+                                skills versionnés via <code>/v1/skills</code> +
+                                <code>skill_reference</code> dans le
+                                <strong>hosted shell de la Responses API</strong>, et
+                                Anthropic expose <code>/v1/skills</code> +
+                                <code>container.skills</code> avec l'outil
+                                <strong>code execution</strong> dans la
+                                <strong>Messages API</strong>. Gemini, Kimi et
+                                DeepSeek n'ont pas d'API native de skill-artifact
+                                (Gemini propose seulement le cache de contexte et une
+                                Files API ; Kimi/DeepSeek seulement le cache
+                                implicite de préfixe), donc ils utilisent
+                                automatiquement le fallback hybride : texte complet
+                                du skill injecté dans le prompt avec instructions
+                                obligatoires. Sans skill actif, le flux traditionnel
+                                s'applique partout.
+                            </p>
+                        </div>
+                    </div>
+
+<pre><span class="code-head"><span class="lang-tag">archive layout</span><button class="copy-btn">Copy</button></span><code>taste-skill/
   SKILL.md          # optional: README.md / instructions.md / guide.md work too
-  references/       # markdown docs indexed for on-demand retrieval
-  scripts/          # stored privately, never executed
-  library/          # extra code/text references (indexed)
+  references/       # injected in full into the prompt (full-injection mode)
+  scripts/          # included as reference-only text, never executed
+  library/          # extra code/text references
   assets/           # images/fonts served by URL</code></pre>
 
                     <pre><span class="code-head"><span class="lang-tag">instruction file (SKILL.md example)</span><button class="copy-btn">Copy</button></span><code>---
@@ -4279,13 +4299,17 @@ description: Premium visual taste and layout rules for marketing pages
                             technical folders (<code>scripts/</code>,
                             <code>tools/</code>, <code>build/</code>,
                             <code>tests/</code>, <code>fixtures/</code>, …) are
-                            stored privately and never executed or sent to the
-                            LLM. Web code references outside those folders
-                            (<code>.html</code>, <code>.css</code>,
-                            <code>.js</code>, <code>.mjs</code>,
-                            <code>.cjs</code>, <code>.json</code>,
-                            <code>.yaml</code>, …) are indexed for retrieval. A
-                            warning is shown in the skills list.
+                            stored privately and never executed. In full-injection
+                            mode (default) they are included as reference-only
+                            text and the model is told not to run them; disable
+                            full mode via <code>naano_skill_full_injection</code>
+                            to exclude them from the prompt. Web code references
+                            outside those folders (<code>.html</code>,
+                            <code>.css</code>, <code>.js</code>,
+                            <code>.mjs</code>, <code>.cjs</code>,
+                            <code>.json</code>, <code>.yaml</code>, …) are
+                            indexed for retrieval. A warning is shown in the
+                            skills list.
                         </li>
                         <li>
                             <strong>Assets</strong> — images and fonts are
@@ -4318,9 +4342,13 @@ description: Premium visual taste and layout rules for marketing pages
                             usuels (<code>scripts/</code>, <code>tools/</code>,
                             <code>build/</code>, <code>tests/</code>,
                             <code>fixtures/</code>, …) sont stockés en privé et ne
-                            sont jamais exécutés ni envoyés au LLM. Les
-                            références de code web hors de ces dossiers
-                            (<code>.html</code>, <code>.css</code>,
+                            sont jamais exécutés. En mode d'injection complète
+                            (défaut), ils sont inclus comme texte de référence et
+                            le modèle reçoit la consigne de ne pas les exécuter ;
+                            désactivez le mode complet via
+                            <code>naano_skill_full_injection</code> pour les
+                            exclure du prompt. Les références de code web hors de
+                            ces dossiers (<code>.html</code>, <code>.css</code>,
                             <code>.js</code>, <code>.mjs</code>,
                             <code>.cjs</code>, <code>.json</code>,
                             <code>.yaml</code>, …) sont indexées pour le
@@ -4448,37 +4476,51 @@ description: Premium visual taste and layout rules for marketing pages
                     <h3 data-lang="en">How skills reach the LLM</h3>
                     <h3 data-lang="fr">Comment les skills arrivent au LLM</h3>
                     <p data-lang="en">
-                        Active skills are injected into the system prompt via a
-                        <code>{skills_block}</code> placeholder placed before
-                        variables and references. It contains the skill
-                        <code>name</code> and <code>description</code>, the
-                        compiled core instructions (AI-compressed when available,
-                        otherwise deterministic), the reference outline and the
-                        asset URL manifest. Reference file contents are
-                        <strong>not</strong> inlined in the system prompt: at
-                        each request, the plugin scores the reference chunks
-                        locally against the page brief / section instruction and
-                        injects the most relevant excerpts (12,000 chars budget
-                        by default) into the <strong>user message</strong>,
-                        keeping the system prefix byte-identical across turns.
+                        Active skills have two execution paths. On OpenAI and
+                        Anthropic (native artifact mode), each uploaded skill is
+                        packaged as a canonical versioned ZIP and uploaded via
+                        <code>POST /v1/skills</code>; the manifest stores its
+                        <code>skill_id</code> and pinned version. Every
+                        generation, section update and refinement request mounts
+                        that artifact (OpenAI Responses API + hosted shell
+                        <code>skill_reference</code>; Anthropic Messages API
+                        <code>container.skills</code> + code execution tool) and
+                        injects a very explicit
+                        <code>SKILL ARTIFACTS — MANDATORY</code> system block plus
+                        a per-message
+                        <code>MANDATORY SKILL ARTIFACT ENFORCEMENT</code> listing
+                        the IDs and requiring the model to read the mounted skill
+                        files before writing any HTML. If the artifact upload
+                        fails on these providers, generation is blocked with an
+                        error. On Gemini, Kimi and DeepSeek (no native skill
+                        artifact API), the hybrid fallback keeps the previous
+                        full verbatim text injection + mandatory instructions.
+                        Without active skills, the traditional prompt flow is
+                        unchanged. The full skill text is not duplicated in the
+                        prompt in native mode.
                     </p>
                     <p data-lang="fr">
-                        Les skills actifs sont injectés dans le prompt système
-                        via un placeholder <code>{skills_block}</code> placé
-                        avant les variables et les références. Il contient le
-                        <code>name</code> et la <code>description</code> du
-                        skill, les instructions du noyau compilé (compressé par
-                        IA s'il existe, sinon déterministe), le plan des
-                        références et le manifeste d'URLs d'assets. Le contenu
-                        des fichiers de référence n'est <strong>pas</strong>
-                        inliné dans le prompt système : à chaque requête, le
-                        plugin score localement les chunks de références par
-                        rapport au brief de page / à l'instruction de section et
-                        injecte les extraits les plus pertinents (budget 12 000
-                        caractères par défaut) dans le
-                        <strong>message utilisateur</strong>, ce qui garde le
-                        préfixe système identique octet pour octet entre les
-                        tours.
+                        Les skills actifs ont deux chemins d'exécution. Sur
+                        OpenAI et Anthropic (mode artifact natif), chaque skill
+                        importé est empaqueté en ZIP canonique versionné et envoyé
+                        via <code>POST /v1/skills</code> ; le manifeste stocke son
+                        <code>skill_id</code> et sa version épinglée. Chaque
+                        requête de génération, mise à jour de section et
+                        raffinement monte cet artifact (OpenAI Responses API +
+                        hosted shell <code>skill_reference</code> ; Anthropic
+                        Messages API <code>container.skills</code> + outil
+                        d'exécution de code) et injecte un bloc système très
+                        explicite <code>SKILL ARTIFACTS — MANDATORY</code> ainsi
+                        qu'un rappel par message
+                        <code>MANDATORY SKILL ARTIFACT ENFORCEMENT</code> listant
+                        les IDs et imposant de lire les fichiers montés du skill
+                        avant d'écrire le HTML. Si l'upload échoue sur ces
+                        fournisseurs, la génération est bloquée avec une erreur.
+                        Sur Gemini, Kimi et DeepSeek (pas d'API native d'artifact),
+                        le fallback hybride conserve l'injection complète du texte
+                        + les instructions obligatoires. Sans skill actif, le flux
+                        traditionnel reste inchangé. Le texte intégral du skill
+                        n'est pas dupliqué dans le prompt en mode natif.
                     </p>
                     <p data-lang="en">
                         When no skill is uploaded or when all skills are
@@ -4498,30 +4540,51 @@ description: Premium visual taste and layout rules for marketing pages
                     <h3 data-lang="fr">Prompt caching et préchauffage</h3>
                     <p data-lang="en">
                         With skills active, the system prompt is split into a
-                        stable cacheable prefix (base instructions + skills +
-                        constant design rules) and a per-page dynamic suffix
-                        (design variables, references, custom prompt). Provider
-                        prompt caching reduces the <strong>cost and
-                        latency</strong> of repeated prefixes; the tokens are
-                        still part of the context window, and the exact prefix
-                        must be resent to match the cache. The compiled skills
-                        output is deterministic (sorted by skill id, no
+                        stable cacheable prefix (base instructions + full skill
+                        content + constant design rules) and a per-page dynamic
+                        suffix (design variables, references, custom prompt).
+                        Provider prompt caching reduces the <strong>cost and
+                        latency</strong> of repeated prefixes; cached tokens
+                        still count toward the context window and rate limits,
+                        and the exact prefix must be resent to match the cache.
+                        Editing or toggling a skill changes the prefix and
+                        invalidates the cache until it is re-warmed. The skills
+                        output is deterministic (sorted by skill id and path, no
                         timestamps) so the cached prefix stays valid across
                         generation sections, refinement passes and tasks.
+                        Limits matter for large skills: for example
+                        <code>gpt-6-luna</code> has a 1,050,000-token context
+                        window (922k max input, 128k max output), caching is
+                        implicit on Chat Completions (30m default TTL,
+                        best-effort), and inputs above ~272K tokens trigger
+                        long-context pricing (2× input/cache and 1.5× output on
+                        the request). Models with smaller windows may require
+                        lowering <code>naano_skill_full_max_chars</code>.
                     </p>
                     <p data-lang="fr">
                         Avec des skills actifs, le prompt système est séparé en
-                        un préfixe stable cacheable (instructions de base +
-                        skills + règles de design constantes) et un suffixe
-                        dynamique par page (variables de design, références,
-                        prompt personnalisé). Le prompt caching fournisseur
-                        réduit le <strong>coût et la latence</strong> des
-                        préfixes répétés ; les tokens restent dans la fenêtre de
-                        contexte, et le préfixe exact doit être renvoyé pour
-                        matcher le cache. La sortie compilée des skills est
-                        déterministe (tri par id de skill, aucun timestamp) pour
-                        que le préfixe caché reste valide entre les sections, les
-                        passes de raffinement et les tâches.
+                        un préfixe stable cacheable (instructions de base + texte
+                        intégral des skills + règles de design constantes) et un
+                        suffixe dynamique par page (variables de design,
+                        références, prompt personnalisé). Le prompt caching
+                        fournisseur réduit le <strong>coût et la latence</strong>
+                        des préfixes répétés ; les tokens cachés restent comptés
+                        dans la fenêtre de contexte et les limites de débit, et le
+                        préfixe exact doit être renvoyé pour matcher le cache.
+                        Modifier ou activer/désactiver un skill change le préfixe
+                        et invalide le cache jusqu'au prochain préchauffage. La
+                        sortie des skills est déterministe (tri par id de skill et
+                        chemin, aucun timestamp) pour que le préfixe caché reste
+                        valide entre les sections, les passes de raffinement et
+                        les tâches. Les limites comptent pour les gros skills :
+                        par exemple <code>gpt-6-luna</code> a une fenêtre de
+                        1 050 000 tokens (922k max en entrée, 128k max en sortie),
+                        le cache est implicite sur Chat Completions (TTL 30 min
+                        par défaut, best-effort), et une entrée au-delà de ~272K
+                        tokens déclenche la tarification long contexte (2×
+                        entrée/cache et 1,5× sortie sur la requête). Les modèles à
+                        fenêtre plus petite peuvent nécessiter de réduire
+                        <code>naano_skill_full_max_chars</code>.
                     </p>
 
                     <div class="table-wrap">
@@ -4644,19 +4707,20 @@ description: Premium visual taste and layout rules for marketing pages
                                 Re-chauffage manuel
                             </p>
                             <p data-lang="en">
-                                Toggling skills or editing a skill changes the
-                                static prefix. Use <strong>Prewarm prompt cache
-                                now</strong> in the Skills tab after toggling
-                                skills to recreate the provider cache
-                                immediately.
+                                Toggling skills, editing a skill or changing the
+                                active skill text changes the static prefix. Use
+                                <strong>Prewarm prompt cache now</strong> in the
+                                Skills tab after toggling or editing skills to
+                                recreate the provider cache immediately.
                             </p>
                             <p data-lang="fr">
-                                Activer/désactiver un skill ou modifier un skill
-                                change le préfixe statique. Utilisez
+                                Activer/désactiver un skill, modifier un skill ou
+                                changer le texte actif d'un skill change le préfixe
+                                statique. Utilisez
                                 <strong>Préchauffer le cache de prompt
                                 maintenant</strong> dans l'onglet Skills après un
-                                basculement pour recréer immédiatement le cache
-                                chez le fournisseur.
+                                basculement ou une modification pour recréer
+                                immédiatement le cache chez le fournisseur.
                             </p>
                         </div>
                     </div>
@@ -4675,9 +4739,9 @@ description: Premium visual taste and layout rules for marketing pages
                     </p>
                     <pre><span class="code-head"><span class="lang-tag">uploads</span><button class="copy-btn">Copy</button></span><code>naano-skills/
   {skill-id}/
-    raw/            # private extracted files (instructions, references, scripts)
+    raw/            # private extracted text files (injected verbatim in full mode)
     public/         # safe assets served by URL (images, fonts)
-    compiled.json   # compiled core + resource index + retrieval chunks</code></pre>
+    compiled.json   # compiled core + resource index + retrieval chunks (fallback mode)</code></pre>
                     <p data-lang="en">
                         The option <code>naano_skills</code> stores the manifest
                         (name, description, enabled flag, stats, warnings).
@@ -4706,12 +4770,24 @@ description: Premium visual taste and layout rules for marketing pages
                         des filtres WordPress (liste complète dans
                         <a href="#hooks">Hooks &amp; filtres</a>) :
                     </p>
-                    <pre><span class="code-head"><span class="lang-tag">php</span><button class="copy-btn">Copy</button></span><code>add_filter( 'naano_skill_cache_ttl', function () {
+                    <pre><span class="code-head"><span class="lang-tag">php</span><button class="copy-btn">Copy</button></span><code>add_filter( 'naano_skill_artifacts_enabled', function () {
+    return true; // false = force hybrid full-injection fallback
+} );
+
+add_filter( 'naano_skill_full_injection', function () {
+    return false; // fall back to compact compiled core + retrieval (hybrid mode)
+} );
+
+add_filter( 'naano_skill_full_max_chars', function () {
+    return 1500000; // full skill text cap (default)
+} );
+
+add_filter( 'naano_skill_cache_ttl', function () {
     return '5m'; // or '1h' (default)
 } );
 
 add_filter( 'naano_skill_retrieval_chars', function () {
-    return 8000; // max reference excerpt chars per request
+    return 8000; // max reference excerpt chars per request (legacy mode)
 } );</code></pre>
 
                     <h3 data-lang="en">Troubleshooting</h3>
@@ -4742,9 +4818,10 @@ add_filter( 'naano_skill_retrieval_chars', function () {
                         </li>
                         <li>
                             <strong>Scripts don't run</strong> — expected: this
-                            plugin never executes or sends scripts; only
-                            instructions, reference excerpts and asset URLs are
-                            used.
+                            plugin never executes scripts. In full-injection
+                            mode script/tooling files are included as
+                            reference-only text and the model is explicitly
+                            told not to claim to run them.
                         </li>
                     </ul>
                     <ul data-lang="fr">
@@ -4775,10 +4852,11 @@ add_filter( 'naano_skill_retrieval_chars', function () {
                         </li>
                         <li>
                             <strong>Les scripts ne s'exécutent pas</strong> —
-                            c'est attendu : ce plugin n'exécute ni n'envoie
-                            jamais les scripts ; seuls les instructions, les
-                            extraits de références et les URLs d'assets sont
-                            utilisés.
+                            c'est attendu : ce plugin n'exécute jamais les
+                            scripts. En mode d'injection complète, les fichiers
+                            scripts/outils sont inclus comme texte de référence et
+                            le modèle reçoit la consigne explicite de ne pas
+                            prétendre les exécuter.
                         </li>
                     </ul>
                 </section>
@@ -4863,18 +4941,20 @@ add_filter( 'naano_skill_retrieval_chars', function () {
                         When one or more skills are active,
                         <code>class-skills-manager.php</code> and
                         <code>class-skill-compiler.php</code> add a cacheable
-                        skills block to the system prefix and inject relevant
-                        reference excerpts into user messages. With no active
-                        skills, this layer is skipped entirely.
+                        full skill block to the system prefix and mandatory
+                        enforcement directives to user messages (falling back to
+                        reference excerpts when full injection is disabled). With
+                        no active skills, this layer is skipped entirely.
                     </p>
                     <p data-lang="fr">
                         Quand un ou plusieurs skills sont actifs,
                         <code>class-skills-manager.php</code> et
-                        <code>class-skill-compiler.php</code> ajoutent un bloc
-                        de skills cacheable dans le préfixe système et
-                        injectent les extraits de références pertinents dans
-                        les messages utilisateur. Sans skill actif, cette
-                        couche est entièrement ignorée.
+                        <code>class-skill-compiler.php</code> ajoutent un bloc de
+                        skills complet cacheable dans le préfixe système et des
+                        directives d'application obligatoire dans les messages
+                        utilisateur (avec repli sur les extraits de références si
+                        l'injection complète est désactivée). Sans skill actif,
+                        cette couche est entièrement ignorée.
                     </p>
 
                     <h3 data-lang="en">Stored postmeta</h3>
@@ -5380,23 +5460,73 @@ add_filter( 'naano_skill_retrieval_chars', function () {
                                     </td>
                                 </tr>
                                 <tr>
+                                    <td><code>naano_skill_artifacts_enabled</code></td>
+                                    <td>filter</td>
+                                    <td data-lang="en">
+                                        Enable native provider skill artifacts on OpenAI/Anthropic (default <code>true</code>). Return <code>false</code> to force the hybrid full-injection fallback on those providers.
+                                    </td>
+                                    <td data-lang="fr">
+                                        Active les artifacts natifs de skills sur OpenAI/Anthropic (défaut <code>true</code>). Retournez <code>false</code> pour forcer le fallback hybride par injection complète sur ces fournisseurs.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_claude_skill_code_execution_tool</code></td>
+                                    <td>filter</td>
+                                    <td data-lang="en">
+                                        Code execution tool type used with Anthropic skills (default <code>code_execution_20260521</code>, with automatic fallback to <code>code_execution_20250825</code> if rejected).
+                                    </td>
+                                    <td data-lang="fr">
+                                        Type d'outil d'exécution de code utilisé avec les skills Anthropic (défaut <code>code_execution_20260521</code>, avec repli automatique vers <code>code_execution_20250825</code> s'il est refusé).
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_claude_skill_max_continuations</code></td>
+                                    <td>filter</td>
+                                    <td data-lang="en">
+                                        Maximum continuation turns for Anthropic <code>pause_turn</code> responses when using skill artifacts (default <code>6</code>).
+                                    </td>
+                                    <td data-lang="fr">
+                                        Nombre max de continuations pour les réponses Anthropic <code>pause_turn</code> avec artifacts de skills (défaut <code>6</code>).
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_skill_full_injection</code></td>
+                                    <td>filter</td>
+                                    <td data-lang="en">
+                                        Whether every text file of active skills is injected verbatim into the system prompt (default <code>true</code>). Return <code>false</code> for compiled core + retrieval mode.
+                                    </td>
+                                    <td data-lang="fr">
+                                        Indique si tous les fichiers texte des skills actifs sont injectés intégralement dans le prompt système (défaut <code>true</code>). Retournez <code>false</code> pour le mode noyau compilé + retrieval.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>naano_skill_full_max_chars</code></td>
+                                    <td>filter</td>
+                                    <td data-lang="en">
+                                        Max characters of full skill text injected into the system prompt (default <code>1500000</code>, ~375k tokens). Lower it for models with smaller context windows.
+                                    </td>
+                                    <td data-lang="fr">
+                                        Nombre max de caractères du texte intégral des skills injecté dans le prompt système (défaut <code>1500000</code>, ~375k tokens). Réduisez-le pour les modèles à fenêtre de contexte plus petite.
+                                    </td>
+                                </tr>
+                                <tr>
                                     <td><code>naano_skill_prompt_max_chars</code></td>
                                     <td>filter</td>
                                     <td data-lang="en">
-                                        Max characters of the compiled skills block in the system prompt (default <code>60000</code>).
+                                        Max characters of the compiled skills block in the system prompt when full injection is disabled (default <code>60000</code>).
                                     </td>
                                     <td data-lang="fr">
-                                        Nombre max de caractères du bloc skills compilé dans le prompt système (défaut <code>60000</code>).
+                                        Nombre max de caractères du bloc skills compilé dans le prompt système lorsque l'injection complète est désactivée (défaut <code>60000</code>).
                                     </td>
                                 </tr>
                                 <tr>
                                     <td><code>naano_skill_retrieval_chars</code></td>
                                     <td>filter</td>
                                     <td data-lang="en">
-                                        Max characters of reference excerpts injected per request (default <code>12000</code>).
+                                        Max characters of reference excerpts injected per request when full injection is disabled (default <code>12000</code>).
                                     </td>
                                     <td data-lang="fr">
-                                        Nombre max de caractères d'extraits de références injectés par requête (défaut <code>12000</code>).
+                                        Nombre max de caractères d'extraits de références injectés par requête lorsque l'injection complète est désactivée (défaut <code>12000</code>).
                                     </td>
                                 </tr>
                                 <tr>
@@ -5761,7 +5891,7 @@ add_filter( 'naano_skill_retrieval_chars', function () {
      FOOTER
      ───────────────────────────────────────────────── -->
         <footer class="footer">
-            Naano WP · AI Website Builder · v3.0.1 · GPL-2.0-or-later ·
+            Naano WP · AI Website Builder · v3.2.3 · GPL-2.0-or-later ·
             <a
                 href="https://github.com/Pispros/naano-wp-ai-website-builder"
                 target="_blank"

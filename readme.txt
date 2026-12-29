@@ -4,7 +4,7 @@ Tags: ai, website builder, claude, gemini, page builder
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 3.0.1
+Stable tag: 3.2.3
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,7 +26,7 @@ You bring your own API key (Claude, Gemini, OpenAI, or Kimi). The plugin does no
 * Responsive preview (desktop / tablet / mobile)
 * Export as HTML, copy to clipboard, or save as a WordPress draft page
 * Pure PHP with cURL — no Node.js, no build step, no webpack
-* Upload Agent Skills (.zip with SKILL.md, references, assets) with chunked upload, deterministic + optional AI compilation, on-demand reference retrieval, and automatic provider prompt-cache prewarming for token savings across turns
+* Upload Agent Skills (.zip with SKILL.md, references, assets) with chunked upload, deterministic + optional AI compilation, native provider skill artifacts on OpenAI and Anthropic only (the only providers with a native skill-artifact API: versioned /v1/skills mounted in every prompt via skill_id + version with mandatory-use instructions), hybrid full-injection fallback on Gemini/Kimi/DeepSeek (no native skill-artifact API), and automatic provider prompt-cache prewarming for token savings across turns
 
 **How it works:**
 
@@ -148,6 +148,36 @@ For each service below we list: what the service is, what data is sent, when it 
 No data is sent to any of these services without an explicit user action (clicking a builder button while a corresponding API key is configured). The plugin does not phone home, does not collect telemetry, and does not contact any Naano- or developer-controlled server.
 
 == Changelog ==
+
+= 3.2.3 =
+* Fixed: homepage not showing the Naano page — a self-heal on `init` clears `page_for_posts` when it points at the same page as `page_on_front` (WordPress then silently serves the blog posts index at `/`, e.g. the default “Hello world!” post), and `maybe_render_standalone_page()` now also serves the configured Naano static front page on a home-like site-root request, accepts `_naano_page_html` without `_naano_standalone`, and rebuilds missing assembled HTML from the stored sections.
+* Fixed: stale homepage cache — publishing a page or setting it as homepage now purges the common page caches (LiteSpeed Cache, WP Rocket, W3 Total Cache, WP Super Cache, SiteGround Optimizer, Kinsta, WP Engine, Pantheon) and the post cache.
+* Changed: version 3.2.3; docs/README/readme/changelog synchronized.
+
+= 3.2.2 =
+* Fixed: homepage permalink in the Pages list — the static front page now displays the root permalink with a “Homepage” label instead of a slug input, and `naano_update_permalink` accepts an empty slug for `page_on_front` (non-homepage pages still require a slug).
+* Changed: version 3.2.2; docs/README/readme/changelog synchronized.
+
+= 3.2.1 =
+* Fixed: “Set as homepage” in the Publish modal — uses the authoritative `page_id` returned by `naano_save_as_page` (and updates the local page ID) instead of a potentially stale/zero ID, with error feedback if setting fails.
+* Fixed: standalone rendering now supports the WordPress static front page (`is_front_page()` + `page_on_front` fallback), so a Naano page set as homepage is served correctly at `/`.
+* Fixed: `naano_set_homepage` validates that the target is a page, publishes it if still draft, and clears `page_for_posts` if it pointed to the same page.
+* Changed: version 3.2.1; docs/README/readme/changelog synchronized.
+
+= 3.2.0 =
+* Added: native provider skill artifacts — on OpenAI and Anthropic, uploaded skills are packaged as canonical versioned ZIPs and uploaded once to `/v1/skills`; generation/update/refinement calls mount the artifact by `skill_id` + `version` (OpenAI Responses API hosted shell; Anthropic Messages API code-execution container) with very explicit mandatory-use system and per-message instructions.
+* Added: blocking artifact errors on OpenAI/Anthropic — generation fails loudly when the required artifact cannot be uploaded; manual “Sync provider skill artifacts” action and artifact status (skill_id/version/error) in the Skills list.
+* Changed: Gemini, Kimi and DeepSeek keep the hybrid fallback (full skill injection + mandatory instructions) because they have no native skill artifact API; no active skills keeps the traditional prompt flow unchanged.
+* Changed: `enhance_prompt` and skill AI compression remain on the legacy flow.
+* Changed: docs/README/readme synchronized; version 3.2.0.
+
+= 3.1.0 =
+* Added: full skill injection — when skills are active, the full verbatim text of every skill file (SKILL.md, references, templates, scripts, metadata, licenses…) is injected into the system prompt with deterministic ordering; script/tooling files are reference-only and never executed; binary assets remain URL-only.
+* Added: mandatory skill enforcement — the skills block is labeled MANDATORY and every user message includes a MANDATORY SKILL ENFORCEMENT directive whenever a skill is active. Only explicit user content/language instructions may override.
+* Added: full-prompt stats/warnings (chars/tokens, >272K-token long-context pricing warning, truncation warning) in the Skills admin list.
+* Changed: full prompt safety cap 1,500,000 chars (~375k tokens) via the naano_skill_full_max_chars filter; disable full mode via naano_skill_full_injection to restore compiled core + on-demand reference retrieval.
+* Changed: retrieval is skipped in full mode because the whole skill already lives in the cached system prefix.
+* Changed: docs/README/readme synchronized; version 3.1.0.
 
 = 3.0.1 =
 * Added: non-blocking skill validation warnings (missing SKILL.md, invalid/missing frontmatter name or description, instruction body > 500 lines, condensed body) plus clearer script/tooling warnings.

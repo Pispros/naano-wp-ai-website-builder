@@ -7,6 +7,76 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.2.3] - 2026-12-28
+
+### Fixed
+
+- **Homepage not showing the Naano page (Reading settings conflict)** — When the same page is selected as both the static front page and the posts page (`page_on_front` = `page_for_posts`, which WordPress allows with only a warning in Settings → Reading), `WP_Query` discards the static front page and serves the blog posts index at `/` (e.g. the default “Hello world!” post) while Reading settings and the Naano Pages list still report the page as homepage. A self-heal hooked on `init` now clears the conflicting `page_for_posts` option for Naano front pages before the main query runs.
+- **Robust standalone front-page rendering** — `maybe_render_standalone_page()` now also serves the configured Naano static front page on a “home-like” site-root request when the main query did not resolve to it, accepts `_naano_page_html` without `_naano_standalone` (older or partial saves), and rebuilds missing assembled HTML from the stored sections.
+- **Stale homepage cache** — Publishing a page or setting it as homepage now purges the common page caches (LiteSpeed Cache, WP Rocket, W3 Total Cache, WP Super Cache, SiteGround Optimizer, Kinsta, WP Engine, Pantheon) plus the WordPress post cache, so the previously cached `/` is replaced immediately.
+
+### Changed
+
+- Version 3.2.3; docs/README/readme/changelog synchronized.
+
+---
+
+## [3.2.2] - 2026-12-15
+
+### Fixed
+
+- **Homepage permalink without slug** — In the Naano Pages list, the page set as WordPress static front page now shows the root permalink with a “Homepage” label instead of a slug input, so it can never be blocked by “Slug cannot be empty”. `naano_update_permalink` also accepts an empty slug specifically for `page_on_front` (no-op success returning the root permalink); non-homepage pages still require a slug.
+
+---
+
+## [3.2.1] - 2026-12-15
+
+### Fixed
+
+- **“Set as homepage” broken in the Publish flow** — The Publish modal now waits for `naano_save_as_page`'s authoritative `page_id`, updates `NaanoBuilder.pageId`, passes that saved ID to `naano_set_homepage`, and surfaces a toast on failure instead of failing silently.
+- **Static front page rendering** — `maybe_render_standalone_page()` now accepts `is_front_page()` and falls back to `page_on_front`, so a Naano standalone page set as WordPress homepage is served correctly at `/` (in addition to `is_singular('page')`).
+- **Homepage handler hardening** — `naano_set_homepage` verifies the target is an existing page, publishes it if it is still a draft, and clears `page_for_posts` when it pointed to the same page.
+
+---
+
+## [3.2.0] - 2026-12-15
+
+### Added
+
+- **Native provider skill artifacts (OpenAI + Anthropic)** — At import, canonical skill ZIP bundles are built (single top-level folder, valid `SKILL.md` frontmatter, synthesized `SKILL.md` for fallback skills, raw references/templates/scripts, provider size/file limits enforced) and uploaded once via `POST /v1/skills`. The manifest stores provider `skill_id`, pinned `version`, bundle hash and key fingerprint per skill; artifacts are re-uploaded automatically if the skill or API key changes.
+- **Artifact-only generation path** — When at least one skill is active on OpenAI or Anthropic, generation, section updates and refinement passes mount the provider artifact and use dedicated adapter methods: OpenAI **Responses API + hosted shell** (`container_auto` + `skill_reference`), Anthropic **Messages API + code execution tool** (`container.skills`, `pause_turn` continuation loop). The existing generation methods remain untouched for the no-skill and hybrid fallback paths.
+- **Very explicit mandatory usage** — Native mode injects a `SKILL ARTIFACTS — MANDATORY` system/developer block listing each skill's `skill_id` and `version`, plus a per-message `MANDATORY SKILL ARTIFACT ENFORCEMENT` block; refinement prompts append a skill compliance reminder. The full skill text is no longer duplicated in the prompt in native mode.
+- **Blocking errors + admin sync** — On OpenAI/Anthropic, an artifact upload failure blocks generation with a clear error. The Skills list shows artifact status (`skill_id`, version, error) and a new “Sync provider skill artifacts” button retries uploads for active skills.
+
+### Changed
+
+- **Hybrid fallback for Gemini / Kimi / DeepSeek** — These providers have no native skill artifact API, so they automatically keep the previous full mandatory skill injection + prompt-cache path.
+- **No skills = traditional flow unchanged** — Without active skills, prompts, payloads and routing are identical to before; `enhance_prompt` and AI skill compression also remain on the legacy flow.
+- **Hooks** — New filters: `naano_skill_artifacts_enabled`, `naano_claude_skill_code_execution_tool`, `naano_claude_skill_max_continuations`.
+- **Docs & UI** — Skills settings copy, README, readme.txt, CHANGELOG and naano-docs.html updated for 3.2.0, including an explicit callout that native skill artifacts are only available on OpenAI and Anthropic (the only providers with an API that mounts uploaded skills), with the reason and the hybrid fallback for the others.
+
+---
+
+## [3.1.0] - 2026-12-15
+
+### Added
+
+- **Full skill injection (mandatory)** — When one or more skills are active, the entire text content of every skill file (`SKILL.md`, references, templates, scripts, metadata, licenses…) is injected verbatim into the system prompt (deterministic order: instruction files first, then indexed references, then remaining files sorted by path) with `### File:` headers. Script/tooling files are included for reference only and never executed. Binary assets stay URL-only via the asset manifest. Safety cap: 1,500,000 chars (~375k tokens) via `naano_skill_full_max_chars`; disable full mode with `naano_skill_full_injection` to return to compiled core + on-demand retrieval.
+- **Mandatory skill enforcement instructions** — The skills block header is now `SKILLS / CAPABILITIES — MANDATORY` with explicit instructions to apply all rules/constraints/checklists/anti-patterns, and every user message (initial site, section generation, section update) carries a `MANDATORY SKILL ENFORCEMENT` directive whenever a skill is active. Explicit user content/language instructions remain the only allowed override.
+- **Full prompt visibility** — Skill stats now show full-prompt chars/tokens; warnings flag full prompts above ~272K tokens (long-context pricing risk) and truncation.
+
+### Changed
+
+- **Retrieval disabled in full mode** — Since the whole skill lives in the cached system prefix, per-request reference excerpt retrieval is skipped (`get_retrieval_context` returns empty) to avoid duplication. Legacy retrieval remains available when full mode is filtered off.
+- **Provider cache** — The full skill block is part of the deterministic static prefix, so it is cached/prewarmed like before. Cached tokens still count toward context and rate limits; editing/toggling a skill changes the prefix and requires re-prewarming. Chat Completions caching is implicit (30m default TTL); exact prefix match is required.
+- **Docs & UI** — Skills settings copy, README, readme.txt, CHANGELOG and naano-docs.html updated for 3.1.0.
+
+### Notes
+
+- Large skills trigger provider long-context pricing: e.g. gpt-6-luna has a 1,050,000-token context (922k max input, 128k max output) and charges 2× input/cache and 1.5× output above 272K input tokens. Models with smaller windows may require lowering `naano_skill_full_max_chars`.
+
+---
+
 ## [3.0.1] - 2026-12-15
 
 ### Added

@@ -486,9 +486,12 @@
 						$( '#naano-skills-list' ).html( finalized.html );
 					}
 					var ids = Array.isArray( finalized.skills ) ? finalized.skills : [];
+					var finalErrors = Array.isArray( finalized.errors ) ? finalized.errors : [];
 					naanoSkillStatus(
-						'✅ ' + ( finalized.message || i18n.skillsDone || 'Skill ready.' ),
-						false
+						( finalErrors.length ? '⚠️ ' : '✅ ' ) +
+							( finalized.message || i18n.skillsDone || 'Skill ready.' ) +
+							( finalErrors.length ? ' ' + finalErrors.join( ' ' ) : '' ),
+						finalErrors.length > 0
 					);
 
 					var chain = Promise.resolve();
@@ -581,6 +584,28 @@
 				} )
 				.catch( function ( err ) {
 					naanoSkillStatus( '❌ ' + err.message, true );
+				} );
+		} );
+
+		$( '#naano-skill-sync-btn' ).on( 'click', function () {
+			var $btn = $( this );
+			$btn.prop( 'disabled', true );
+			$( '#naano-skill-sync-loading' ).show();
+			naanoSkillPostForm( 'naano_skill_sync_artifacts', {} )
+				.then( function ( res ) {
+					if ( res.html ) {
+						$( '#naano-skills-list' ).html( res.html );
+					}
+					if ( res.message ) {
+						naanoSkillStatus( '✅ ' + res.message, false );
+					}
+				} )
+				.catch( function ( err ) {
+					naanoSkillStatus( '❌ ' + err.message, true );
+				} )
+				.finally( function () {
+					$btn.prop( 'disabled', false );
+					$( '#naano-skill-sync-loading' ).hide();
 				} );
 		} );
 

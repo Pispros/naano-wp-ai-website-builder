@@ -12,9 +12,11 @@ if (!defined("ABSPATH")) {
 /**
  * Adapter for OpenAI API (chat/completions).
  */
-class Naano_LLM_OpenAI implements Naano_LLM_Provider_Interface
+class Naano_LLM_OpenAI implements Naano_LLM_Provider_Interface, Naano_LLM_Skill_Artifacts_Interface
 {
     private const API_ENDPOINT = "https://api.openai.com/v1/chat/completions";
+    private const RESPONSES_ENDPOINT = "https://api.openai.com/v1/responses";
+    private const SKILLS_ENDPOINT = "https://api.openai.com/v1/skills";
     private const DEFAULT_MODEL = "gpt-5.5";
     private const MAX_TOKENS = 40000;
     private const TIMEOUT_SECONDS = 600;
@@ -214,8 +216,317 @@ class Naano_LLM_OpenAI implements Naano_LLM_Provider_Interface
     }
 
     // -------------------------------------------------------------------------
+    // Native skill artifacts (Responses API + hosted shell)
+    // -------------------------------------------------------------------------
+
+    public function supports_skill_artifacts(): bool
+    {
+        return true;
+    }
+
+    public function upload_skill_artifact(
+        string $zip_path,
+        string $filename,
+        string $slug = "",
+    ): array {
+        if (!is_file($zip_path)) {
+            throw new RuntimeException("Skill bundle ZIP does not exist.");
+        }
+        $result = Naano_LLM_Utils::post_multipart(
+            self::SKILLS_ENDPOINT,
+            ["Authorization: Bearer " . $this->api_key],
+            [],
+            [
+                [
+                    "field" => "files",
+                    "path" => $zip_path,
+                    "filename" => $filename !== "" ? $filename : basename($zip_path),
+                    "mime" => "application/zip",
+                ],
+            ],
+            self::TIMEOUT_SECONDS,
+        );
+        $data = is_array($result["json"] ?? null) ? $result["json"] : [];
+        $code = (int) ($result["code"] ?? 0);
+        if ($code < 200 || $code >= 300) {
+            $msg = $data["error"]["message"] ?? (string) ($result["body"] ?? "");
+            throw new RuntimeException(
+                esc_html(sprintf("OpenAI skill upload error (HTTP %d): %s", $code, $msg)),
+            );
+        }
+        $ref = $this->extract_skill_ref($data);
+        if ($ref["skill_id"] === "") {
+            throw new RuntimeException(
+                "OpenAI skill upload returned no skill id: " . wp_json_encode($data),
+            );
+        }
+        if ($ref["version"] === "") {
+            try {
+                $get = Naano_LLM_Utils::curl_request(
+                    "GET",
+                    self::SKILLS_ENDPOINT . "/" . rawurlencode($ref["skill_id"]),
+                    ["Authorization: Bearer " . $this->api_key],
+                    null,
+                    60,
+                );
+                if ((int) ($get["code"] ?? 0) >= 200 && (int) ($get["code"] ?? 0) < 300 && is_array($get["json"] ?? null)) {
+                    $fetched = $this->extract_skill_ref($get["json"]);
+                    if ($fetched["version"] !== "") {
+                        $ref["version"] = $fetched["version"];
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Fall back to "latest" below.
+            }
+        }
+        if ($ref["version"] === "") {
+            $ref["version"] = "latest";
+        }
+        return $ref;
+    }
+
+    public function delete_skill_artifact(string $skill_id): array
+    {
+        $skill_id = trim($skill_id);
+        if ($skill_id === "") {
+            return ["success" => true, "message" => "Nothing to delete."];
+        }
+        try {
+            $result = Naano_LLM_Utils::curl_request(
+                "DELETE",
+                self::SKILLS_ENDPOINT . "/" . rawurlencode($skill_id),
+                ["Authorization: Bearer " . $this->api_key],
+                null,
+                60,
+            );
+            $code = (int) ($result["code"] ?? 0);
+            if (($code >= 200 && $code < 300) || $code === 404) {
+                return [
+                    "success" => true,
+                    "message" => "OpenAI skill artifact deleted.",
+                ];
+            }
+            $data = is_array($result["json"] ?? null) ? $result["json"] : [];
+            return [
+                "success" => false,
+                "message" => (string) ($data["error"]["message"] ?? "OpenAI delete failed."),
+            ];
+        } catch (\Throwable $e) {
+            return ["success" => false, "message" => $e->getMessage()];
+        }
+    }
+
+    public function send_with_skill_artifacts(
+        string $system_prompt,
+        array $messages,
+        array $skill_refs,
+        array $images = [],
+        array $options = [],
+    ): string {
+        Naano_LLM_Utils::prepare_long_running_request();
+
+        $provider_skills = [];
+        foreach ($skill_refs as $ref) {
+            if (!is_array($ref)) {
+                continue;
+            }
+            $sid = trim((string) ($ref["skill_id"] ?? ""));
+            if ($sid === "") {
+                continue;
+            }
+            $provider_skills[] = [
+                "type" => "skill_reference",
+                "skill_id" => $sid,
+                "version" => (string) ($ref["version"] ?? "latest"),
+            ];
+        }
+        if (empty($provider_skills)) {
+            throw new RuntimeException(
+                "No OpenAI skill artifact references were provided.",
+            );
+        }
+
+        $last_index = array_key_last($messages);
+        $input = [
+            [
+                "role" => "developer",
+                "content" => [
+                    ["type" => "input_text", "text" => $system_prompt],
+                ],
+            ],
+        ];
+        foreach ($messages as $idx => $msg) {
+            $role = ($msg["role"] ?? "user") === "assistant" ? "assistant" : "user";
+            $content = (string) ($msg["content"] ?? "");
+            if ($role === "user" && $idx === $last_index && !empty($images)) {
+                $parts = [["type" => "input_text", "text" => $content]];
+                foreach ($images as $img) {
+                    $mime = (string) ($img["mime_type"] ?? "image/jpeg");
+                    $data = (string) ($img["data"] ?? "");
+                    if ($data !== "") {
+                        $parts[] = [
+                            "type" => "input_image",
+                            "image_url" => "data:" . $mime . ";base64," . $data,
+                        ];
+                    }
+                }
+                $input[] = ["role" => "user", "content" => $parts];
+            } else {
+                $input[] = ["role" => $role, "content" => $content];
+            }
+        }
+
+        $ref_sig_parts = [];
+        foreach ($provider_skills as $skill) {
+            $ref_sig_parts[] = $skill["skill_id"] . "@" . $skill["version"];
+        }
+        $static = (string) ($options["static_system"] ?? $system_prompt);
+        $payload = [
+            "model" => $this->model,
+            "input" => $input,
+            "max_output_tokens" => self::MAX_TOKENS,
+            "tools" => [
+                [
+                    "type" => "shell",
+                    "environment" => [
+                        "type" => "container_auto",
+                        "skills" => $provider_skills,
+                    ],
+                ],
+            ],
+            "prompt_cache_key" => $this->build_prompt_cache_key(
+                $static . "|" . implode(",", $ref_sig_parts),
+            ),
+        ];
+
+        try {
+            $response = $this->request_responses($payload);
+        } catch (\Throwable $e) {
+            if (
+                preg_match(
+                    '/prompt_cache_key|cache.?key|unsupported|unknown (parameter|field)/i',
+                    $e->getMessage(),
+                )
+            ) {
+                unset($payload["prompt_cache_key"]);
+                $response = $this->request_responses($payload);
+            } else {
+                throw $e;
+            }
+        }
+
+        if (!empty($response["error"]["message"])) {
+            throw new RuntimeException(
+                "OpenAI Responses error: " . (string) $response["error"]["message"],
+            );
+        }
+
+        $text = "";
+        if (isset($response["output_text"]) && is_string($response["output_text"])) {
+            $text = $response["output_text"];
+        }
+        if (trim($text) === "" && isset($response["output"]) && is_array($response["output"])) {
+            foreach ($response["output"] as $item) {
+                if (!is_array($item) || ($item["type"] ?? "") !== "message") {
+                    continue;
+                }
+                foreach ((array) ($item["content"] ?? []) as $part) {
+                    if (
+                        is_array($part) &&
+                        ($part["type"] ?? "") === "output_text" &&
+                        isset($part["text"])
+                    ) {
+                        $text .= (string) $part["text"];
+                    }
+                }
+            }
+        }
+        if (trim($text) === "") {
+            throw new RuntimeException(
+                "Unexpected OpenAI Responses structure: " . wp_json_encode($response),
+            );
+        }
+        return (string) $text;
+    }
+
+    // -------------------------------------------------------------------------
     // Private helpers
     // -------------------------------------------------------------------------
+
+    /**
+     * @param array<string,mixed> $data
+     * @return array{skill_id:string,version:string}
+     */
+    private function extract_skill_ref(array $data): array
+    {
+        $src = isset($data["skill"]) && is_array($data["skill"])
+            ? $data["skill"]
+            : $data;
+        $skill_id = (string) ($src["id"] ?? ($src["skill_id"] ?? ""));
+        $version = $src["latest_version"] ??
+            ($src["default_version"] ??
+                ($src["version"] ??
+                    ($src["latest_version_id"] ?? ($src["version_id"] ?? ""))));
+        if (is_array($version)) {
+            $version = $version["id"] ?? ($version["version"] ?? "");
+        }
+        return [
+            "skill_id" => trim($skill_id),
+            "version" => trim((string) $version),
+        ];
+    }
+
+    /**
+     * Execute a Responses API request.
+     *
+     * @param array $payload JSON payload.
+     * @return array Decoded response array.
+     * @throws RuntimeException On HTTP error.
+     */
+    private function request_responses(array $payload): array
+    {
+        $json_body = wp_json_encode($payload);
+        if ($json_body === false) {
+            throw new RuntimeException(
+                "OpenAI Responses: failed to encode payload as JSON (" .
+                    esc_html(json_last_error_msg()) .
+                    ").",
+            );
+        }
+        $args = Naano_LLM_Utils::default_request_args(self::TIMEOUT_SECONDS) + [
+            "headers" => [
+                "Content-Type" => "application/json",
+                "Authorization" => "Bearer " . $this->api_key,
+            ],
+            "body" => $json_body,
+        ];
+        $response = wp_remote_post(self::RESPONSES_ENDPOINT, $args);
+        if (is_wp_error($response)) {
+            throw new RuntimeException(
+                "OpenAI Responses HTTP error: " . esc_html($response->get_error_message()),
+            );
+        }
+        $body = wp_remote_retrieve_body($response);
+        $code = (int) wp_remote_retrieve_response_code($response);
+        $data = is_string($body) ? json_decode($body, true) : null;
+        if ($code !== 200) {
+            $msg = $data["error"]["message"] ?? (is_string($body) ? $body : "");
+            if ($code === 429) {
+                throw new RuntimeException(
+                    "OpenAI rate limit reached. Please wait a moment and try again.",
+                );
+            }
+            if ($code === 401) {
+                throw new RuntimeException(
+                    "OpenAI authentication failed. Please verify your API key.",
+                );
+            }
+            throw new RuntimeException(
+                esc_html(sprintf("OpenAI Responses error (HTTP %d): %s", $code, $msg)),
+            );
+        }
+        return is_array($data) ? $data : [];
+    }
 
     /**
      * Detect whether the given model is a reasoning-family model (gpt-5*,
@@ -283,6 +594,8 @@ class Naano_LLM_OpenAI implements Naano_LLM_Provider_Interface
         return "naano-skill-" .
             substr(hash("sha256", $this->model . "|" . $static_prefix), 0, 32);
     }
+
+    // (Responses/skill helpers are defined above the legacy private helpers.)
 
     /**
      * Build messages with image support via OpenAI Vision format.

@@ -83,6 +83,170 @@ class Naano_Skills_Manager
     }
 
     /**
+     * Whether every text file of each active skill is injected verbatim into
+     * the system prompt (default: true). Disable via filter to fall back to the
+     * compact compiled core + reference retrieval mode.
+     */
+    public static function full_injection_enabled(): bool
+    {
+        return (bool) apply_filters("naano_skill_full_injection", true);
+    }
+
+    /**
+     * Safety cap (characters) for the full skill injection. Default 1,500,000
+     * chars (~375k tokens) covers large skills such as design-taste (~1.2M
+     * chars) while bounding context size and cost. Filterable.
+     */
+    public static function full_max_chars(): int
+    {
+        $max = (int) apply_filters("naano_skill_full_max_chars", 1500000);
+        if ($max < 4000) {
+            $max = 4000;
+        }
+        return $max;
+    }
+
+    /**
+     * @return array<string,array<string,mixed>> Enabled skills keyed by id.
+     */
+    public static function get_enabled_skills(): array
+    {
+        $enabled = [];
+        foreach (self::get_skills() as $id => $skill) {
+            if (!empty($skill["enabled"])) {
+                $enabled[$id] = $skill;
+            }
+        }
+        return $enabled;
+    }
+
+    /**
+     * Store the provider-side native artifact reference for one skill.
+     *
+     * @param array<string,mixed> $artifact
+     */
+    public static function set_skill_artifact(
+        string $id,
+        string $provider,
+        array $artifact,
+    ): void {
+        $manifest = self::get_skills();
+        if (!isset($manifest[$id])) {
+            return;
+        }
+        if (!isset($manifest[$id]["artifacts"]) || !is_array($manifest[$id]["artifacts"])) {
+            $manifest[$id]["artifacts"] = [];
+        }
+        $manifest[$id]["artifacts"][strtolower($provider)] = $artifact;
+        self::save_skills($manifest);
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    public static function get_skill_artifact(string $id, string $provider): array
+    {
+        $manifest = self::get_skills();
+        $provider = strtolower($provider);
+        $artifact = $manifest[$id]["artifacts"][$provider] ?? [];
+        return is_array($artifact) ? $artifact : [];
+    }
+
+    /**
+     * Absolute path of a skill's private raw directory.
+     */
+    public static function get_raw_dir(string $id): string
+    {
+        return self::skill_dir($id) . "/raw";
+    }
+
+    /**
+     * Public wrapper around the compiled skill JSON loader.
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function get_compiled(string $id): ?array
+    {
+        return self::load_compiled($id);
+    }
+
+    /**
+     * Temporary directory used to build native provider artifact ZIPs.
+     */
+    public static function artifact_temp_dir(): string
+    {
+        $dir = self::base_dir() . "/_artifacts";
+        self::ensure_dir($dir, false);
+        return $dir;
+    }
+
+    /**
+     * Ensure provider artifacts for all active skills and return status for
+     * the admin UI / manual sync endpoint.
+     *
+     * @return array{success:bool,message:string,html?:string,refs?:array}
+     */
+    public static function sync_artifacts_for_current_provider(): array
+    {
+        $provider = strtolower((string) get_option("naano_provider", "claude"));
+        if (
+            !class_exists("Naano_Skill_Artifacts") ||
+            !Naano_Skill_Artifacts::supported_provider($provider)
+        ) {
+            return [
+                "success" => false,
+                "message" => __(
+                    "The active provider does not support native skill artifacts; the hybrid fallback is used for Gemini, Kimi and DeepSeek.",
+                    "naano-ai-website-builder",
+                ),
+                "html" => self::render_admin_list(),
+            ];
+        }
+        if (!self::has_enabled_skills()) {
+            return [
+                "success" => false,
+                "message" => __(
+                    "No active skill to sync.",
+                    "naano-ai-website-builder",
+                ),
+                "html" => self::render_admin_list(),
+            ];
+        }
+        try {
+            $refs = Naano_Skill_Artifacts::prepare_for_provider($provider);
+            if (empty($refs)) {
+                return [
+                    "success" => false,
+                    "message" => __(
+                        "No skill artifact could be prepared.",
+                        "naano-ai-website-builder",
+                    ),
+                    "html" => self::render_admin_list(),
+                ];
+            }
+            return [
+                "success" => true,
+                "message" => sprintf(
+                    __(
+                        "Synced %1$d skill artifact(s) for %2$s.",
+                        "naano-ai-website-builder",
+                    ),
+                    count($refs),
+                    $provider,
+                ),
+                "refs" => $refs,
+                "html" => self::render_admin_list(),
+            ];
+        } catch (\Throwable $e) {
+            return [
+                "success" => false,
+                "message" => $e->getMessage(),
+                "html" => self::render_admin_list(),
+            ];
+        }
+    }
+
+    /**
      * @param array<string,array<string,mixed>> $manifest
      */
     private static function save_skills(array $manifest): void
@@ -576,11 +740,21 @@ class Naano_Skills_Manager
         self::delete_directory($extract_dir);
         self::save_skills($manifest);
 
+        $artifact_results = [];
+        if (!empty($created) && class_exists("Naano_Skill_Artifacts")) {
+            $artifact_sync = Naano_Skill_Artifacts::sync_uploaded_skills($created);
+            $artifact_results = $artifact_sync["artifacts"] ?? [];
+            if (!empty($artifact_sync["errors"])) {
+                $errors = array_merge($errors, (array) $artifact_sync["errors"]);
+            }
+        }
+
         $html = self::render_admin_list();
         return [
             "skills" => $created,
             "errors" => $errors,
             "skipped" => $skipped,
+            "artifacts" => $artifact_results,
             "html" => $html,
         ];
     }
@@ -918,6 +1092,28 @@ class Naano_Skills_Manager
         $compiled["stats"]["source_bytes"] = $total_source_bytes;
         $compiled["stats"]["files"] = $source_files;
 
+        // Measure the full verbatim text bundle injected in full-injection
+        // mode so the UI can show the real prompt footprint before generation.
+        $full_bundle = self::collect_full_skill_content($id, $compiled, self::full_max_chars());
+        $compiled["stats"]["full_text_chars"] = (int) ($full_bundle["chars"] ?? 0);
+        $compiled["stats"]["full_text_files"] = (int) ($full_bundle["files"] ?? 0);
+        $compiled["stats"]["full_tokens_estimate"] = Naano_Skill_Compiler::estimate_tokens(
+            (string) ($full_bundle["text"] ?? ""),
+        );
+        $compiled["stats"]["full_truncated"] = !empty($full_bundle["truncated"]);
+        if (!isset($compiled["index"]["warnings"]) || !is_array($compiled["index"]["warnings"])) {
+            $compiled["index"]["warnings"] = [];
+        }
+        if ((int) $compiled["stats"]["full_tokens_estimate"] > 272000) {
+            $compiled["index"]["warnings"][] = sprintf(
+                "Full skill prompt is large (~%s tokens). Some models have smaller context windows and providers may apply long-context pricing above ~272K tokens; lower naano_skill_full_max_chars if needed.",
+                number_format_i18n((int) $compiled["stats"]["full_tokens_estimate"]),
+            );
+        }
+        if (!empty($compiled["stats"]["full_truncated"])) {
+            $compiled["index"]["warnings"][] = "The full skill text exceeds naano_skill_full_max_chars and was truncated.";
+        }
+
         $encoded = wp_json_encode(
             $compiled,
             JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
@@ -982,9 +1178,15 @@ class Naano_Skills_Manager
         if (!isset($manifest[$id])) {
             return false;
         }
+        $artifacts = is_array($manifest[$id]["artifacts"] ?? null)
+            ? $manifest[$id]["artifacts"]
+            : [];
         self::delete_directory(self::skill_dir($id));
         unset($manifest[$id]);
         self::save_skills($manifest);
+        if (!empty($artifacts) && class_exists("Naano_Skill_Artifacts")) {
+            Naano_Skill_Artifacts::delete_for_skill($artifacts);
+        }
         return true;
     }
 
@@ -1166,6 +1368,228 @@ class Naano_Skills_Manager
     }
 
     /**
+     * @param array<string,mixed> $compiled
+     */
+    private static function compiled_core(array $compiled): string
+    {
+        $core = trim((string) ($compiled["core_ai"] ?? ""));
+        if ($core === "") {
+            $core = trim((string) ($compiled["core"] ?? ""));
+        }
+        return $core;
+    }
+
+    /**
+     * List every file under a directory as relative-path => size.
+     *
+     * @return array<string,int>
+     */
+    private static function list_raw_files(string $dir): array
+    {
+        $files = [];
+        if (!is_dir($dir)) {
+            return $files;
+        }
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS),
+        );
+        foreach ($iterator as $file) {
+            if (!$file instanceof SplFileInfo || !$file->isFile() || $file->isLink()) {
+                continue;
+            }
+            $full = $file->getPathname();
+            $rel = ltrim(
+                str_replace("\\", "/", substr($full, strlen($dir))),
+                "/",
+            );
+            if ($rel === "") {
+                continue;
+            }
+            $files[$rel] = (int) $file->getSize();
+        }
+        ksort($files);
+        return $files;
+    }
+
+    /**
+     * Build a deterministic bundle containing every text file of a skill.
+     * Instruction files come first, then indexed references, then every
+     * remaining file sorted by path (templates, scripts, fixtures, metadata…).
+     *
+     * @param array<string,mixed> $compiled
+     * @return array{text:string,chars:int,files:int,truncated:bool,skipped:int}
+     */
+    public static function collect_full_skill_content(
+        string $id,
+        array $compiled = [],
+        int $budget_chars = 0,
+    ): array {
+        $result = [
+            "text" => "",
+            "chars" => 0,
+            "files" => 0,
+            "truncated" => false,
+            "skipped" => 0,
+        ];
+        $raw_dir = self::skill_dir($id) . "/raw";
+        $files = self::list_raw_files($raw_dir);
+        if (empty($files)) {
+            return $result;
+        }
+        if ($budget_chars <= 0) {
+            $budget_chars = self::full_max_chars();
+        }
+        if ($budget_chars < 4000) {
+            $budget_chars = 4000;
+        }
+
+        $ordered = [];
+        if (class_exists("Naano_Skill_Compiler")) {
+            foreach (Naano_Skill_Compiler::find_instruction_files($raw_dir) as $p) {
+                if (isset($files[$p])) {
+                    $ordered[$p] = true;
+                }
+            }
+        }
+        $refs = $compiled["index"]["references"] ?? [];
+        if (is_array($refs)) {
+            foreach ($refs as $ref) {
+                $p = (string) ($ref["path"] ?? "");
+                if ($p !== "" && isset($files[$p])) {
+                    $ordered[$p] = true;
+                }
+            }
+        }
+        foreach (array_keys($files) as $p) {
+            $ordered[$p] = true;
+        }
+
+        $parts = [];
+        $used = 0;
+        foreach (array_keys($ordered) as $rel) {
+            if ($used >= $budget_chars) {
+                $result["truncated"] = true;
+                break;
+            }
+            $ext = strtolower(pathinfo($rel, PATHINFO_EXTENSION));
+            if (
+                class_exists("Naano_Skill_Compiler") &&
+                in_array($ext, Naano_Skill_Compiler::ASSET_EXTENSIONS, true)
+            ) {
+                $result["skipped"]++;
+                continue;
+            }
+            $full = $raw_dir . "/" . $rel;
+            if (!is_file($full) || is_link($full)) {
+                continue;
+            }
+            $remaining = $budget_chars - $used;
+            $header = "### File: " . $rel . "\n";
+            $header_len = strlen($header);
+            if ($remaining <= $header_len + 64) {
+                $result["truncated"] = true;
+                break;
+            }
+            $read_len = min((int) ($files[$rel] ?? 0), $remaining - $header_len);
+            if ($read_len <= 0) {
+                $result["skipped"]++;
+                continue;
+            }
+            $content = @file_get_contents($full, false, null, 0, $read_len + 1);
+            if (!is_string($content)) {
+                $result["skipped"]++;
+                continue;
+            }
+            $is_cut = strlen($content) > $read_len;
+            if ($is_cut) {
+                $content = substr($content, 0, $read_len);
+            }
+            if (strpos($content, "\0") !== false) {
+                $result["skipped"]++;
+                continue;
+            }
+            if (function_exists("wp_check_invalid_utf8")) {
+                $content = (string) wp_check_invalid_utf8($content, true);
+            }
+            if ($content === "") {
+                $result["skipped"]++;
+                if ($is_cut) {
+                    $result["truncated"] = true;
+                    break;
+                }
+                continue;
+            }
+            $content = str_replace(["\r\n", "\r"], "\n", $content);
+            $piece = $header . $content;
+            if ($is_cut) {
+                $piece .= "\n[...file truncated...]\n";
+                $result["truncated"] = true;
+            }
+            $piece .= "\n\n";
+            $parts[] = $piece;
+            $used += strlen($piece);
+            $result["files"]++;
+            if ($is_cut) {
+                break;
+            }
+        }
+        $result["text"] = rtrim(implode("", $parts));
+        $result["chars"] = strlen($result["text"]);
+        return $result;
+    }
+
+    private static function build_asset_manifest(array $asset_list): string
+    {
+        $out = "\n### Skill assets (use these exact URLs in HTML when relevant)\n";
+        foreach ($asset_list as $asset) {
+            $url = (string) ($asset["url"] ?? "");
+            $p = (string) ($asset["path"] ?? "");
+            if ($url === "") {
+                continue;
+            }
+            $extra = "";
+            $w = (int) ($asset["width"] ?? 0);
+            $h = (int) ($asset["height"] ?? 0);
+            if ($w > 0 && $h > 0) {
+                $extra = " ({$w}×{$h})";
+            }
+            $out .= "- " . $p . " → " . $url . $extra . "\n";
+        }
+        return $out;
+    }
+
+    private static function build_legacy_skill_sections(
+        $refs,
+        $asset_list,
+        $scripts,
+    ): string {
+        $out = "";
+        if (is_array($refs) && !empty($refs)) {
+            $out .= "\n### Skill resource index (references)\n";
+            foreach ($refs as $ref) {
+                $p = (string) ($ref["path"] ?? "");
+                $sum = (string) ($ref["summary"] ?? "");
+                $out .= "- " . $p;
+                if ($sum !== "") {
+                    $out .= " — " . $sum;
+                }
+                $out .= "\n";
+            }
+        }
+        if (is_array($asset_list) && !empty($asset_list)) {
+            $out .= self::build_asset_manifest($asset_list);
+        }
+        if (is_array($scripts) && !empty($scripts)) {
+            $out .= "\n### Skill scripts\n";
+            $out .=
+                "- " .
+                count($scripts) .
+                " auxiliary script/tooling file(s) are present but are NOT executable in this WordPress environment. Do not claim to run them; rely on the written instructions and reference excerpts instead.\n";
+        }
+        return $out;
+    }
+
+    /**
      * Build the stable skills block injected into the system prompt.
      * Deterministic ordering and no volatile data so provider caches match.
      */
@@ -1186,19 +1610,37 @@ class Naano_Skills_Manager
         }
         ksort($enabled);
 
-        $max_chars = (int) apply_filters("naano_skill_prompt_max_chars", 60000);
+        $full_mode = self::full_injection_enabled();
+        $max_chars = $full_mode
+            ? self::full_max_chars()
+            : (int) apply_filters("naano_skill_prompt_max_chars", 60000);
         if ($max_chars < 4000) {
             $max_chars = 4000;
         }
 
         $lines = [
             "════════════════════════════════",
-            "SKILLS / CAPABILITIES",
+            "SKILLS / CAPABILITIES — MANDATORY",
             "════════════════════════════════",
             "",
-            "The following expert skills are installed. Apply their instructions, workflows and design rules when generating HTML.",
-            "",
+            "ACTIVE SKILLS ARE MANDATORY. You MUST use every active skill below for this generation. " .
+                "Follow ALL of their rules, constraints, checklists, workflows, anti-patterns and design principles. " .
+                "Do not ignore, partially apply, or replace them with generic patterns. " .
+                "If a skill rule conflicts with generic guidance in this prompt, follow the skill. " .
+                "Only explicit user instructions about content or language may override where they conflict.",
         ];
+        if ($full_mode) {
+            $lines[] = "";
+            $lines[] =
+                "Every text file of each active skill is included verbatim below (SKILL.md, references, templates, scripts, metadata, etc.). " .
+                "Script/tooling files are reference-only and are NOT executable in this WordPress environment; never claim to run them. " .
+                "Binary assets (images, fonts) are not inlined and are exposed as stable URLs.";
+        } else {
+            $lines[] = "";
+            $lines[] =
+                "The following expert skills are installed. Apply their instructions, workflows and design rules when generating HTML.";
+        }
+        $lines[] = "";
         $used = strlen(implode("\n", $lines));
         $added_skills = 0;
 
@@ -1209,56 +1651,53 @@ class Naano_Skills_Manager
             }
             $name = (string) ($compiled["meta"]["name"] ?? ($skill["name"] ?? $id));
             $description = trim((string) ($compiled["meta"]["description"] ?? ($skill["description"] ?? "")));
-            $core = trim((string) ($compiled["core_ai"] ?? ""));
-            if ($core === "") {
-                $core = trim((string) ($compiled["core"] ?? ""));
-            }
-            if ($core === "") {
-                continue;
-            }
+            $refs = $compiled["index"]["references"] ?? [];
+            $asset_list = $compiled["index"]["assets"] ?? [];
+            $scripts = $compiled["index"]["scripts"] ?? [];
 
             $block = "## Skill: " . $name . "\n";
             if ($description !== "") {
                 $block .= $description . "\n";
             }
-            $block .= "\n" . $core . "\n";
 
-            $refs = $compiled["index"]["references"] ?? [];
-            $asset_list = $compiled["index"]["assets"] ?? [];
-            $scripts = $compiled["index"]["scripts"] ?? [];
-
-            if (is_array($refs) && !empty($refs)) {
-                $block .= "\n### Skill resource index (references)\n";
-                foreach ($refs as $ref) {
-                    $p = (string) ($ref["path"] ?? "");
-                    $sum = (string) ($ref["summary"] ?? "");
-                    $block .= "- " . $p;
-                    if ($sum !== "") {
-                        $block .= " — " . $sum;
+            if ($full_mode) {
+                $remaining_global = $max_chars - $used;
+                $bundle = self::collect_full_skill_content(
+                    (string) $id,
+                    $compiled,
+                    $remaining_global > 0 ? $remaining_global : 0,
+                );
+                $full_text = trim((string) ($bundle["text"] ?? ""));
+                if ($full_text !== "") {
+                    $block .= "\n### Full skill source files (mandatory — apply all of it)\n\n" . $full_text . "\n";
+                    if (!empty($bundle["truncated"])) {
+                        $block .= "\n[...skill content truncated at the configured limit...]\n";
                     }
-                    $block .= "\n";
-                }
-            }
-            if (is_array($asset_list) && !empty($asset_list)) {
-                $block .= "\n### Skill assets (use these exact URLs in HTML when relevant)\n";
-                foreach ($asset_list as $asset) {
-                    $url = (string) ($asset["url"] ?? "");
-                    $p = (string) ($asset["path"] ?? "");
-                    if ($url === "") {
+                    if (is_array($scripts) && !empty($scripts)) {
+                        $block .= "\n### Skill scripts\n";
+                        $block .=
+                            "- " .
+                            count($scripts) .
+                            " auxiliary script/tooling file(s) are included for reference only and are NOT executable in this WordPress environment. Do not claim to run them.\n";
+                    }
+                    if (is_array($asset_list) && !empty($asset_list)) {
+                        $block .= self::build_asset_manifest($asset_list);
+                    }
+                } else {
+                    $core = self::compiled_core($compiled);
+                    if ($core === "") {
                         continue;
                     }
-                    $extra = "";
-                    $w = (int) ($asset["width"] ?? 0);
-                    $h = (int) ($asset["height"] ?? 0);
-                    if ($w > 0 && $h > 0) {
-                        $extra = " ({$w}×{$h})";
-                    }
-                    $block .= "- " . $p . " → " . $url . $extra . "\n";
+                    $block .= "\n" . $core . "\n";
+                    $block .= self::build_legacy_skill_sections($refs, $asset_list, $scripts);
                 }
-            }
-            if (is_array($scripts) && !empty($scripts)) {
-                $block .= "\n### Skill scripts\n";
-                $block .= "- " . count($scripts) . " auxiliary script/tooling file(s) are present but are NOT executable in this WordPress environment. Do not claim to run them; rely on the written instructions and reference excerpts instead.\n";
+            } else {
+                $core = self::compiled_core($compiled);
+                if ($core === "") {
+                    continue;
+                }
+                $block .= "\n" . $core . "\n";
+                $block .= self::build_legacy_skill_sections($refs, $asset_list, $scripts);
             }
 
             $remaining = $max_chars - $used;
@@ -1289,6 +1728,10 @@ class Naano_Skills_Manager
     ): string {
         $manifest = self::get_skills();
         if (empty($manifest)) {
+            return "";
+        }
+        if (self::full_injection_enabled()) {
+            // Full skill content already lives in the cached system prompt.
             return "";
         }
         if ($budget_chars <= 0) {
@@ -1362,7 +1805,29 @@ class Naano_Skills_Manager
             ];
         }
 
+        $artifact_refs = null;
+        if (
+            class_exists("Naano_Skill_Artifacts") &&
+            Naano_Skill_Artifacts::supported_provider($provider)
+        ) {
+            try {
+                $artifact_refs = Naano_Skill_Artifacts::prepare_for_provider($provider);
+            } catch (\Throwable $e) {
+                $result = [
+                    "success" => false,
+                    "provider" => $provider,
+                    "message" => $e->getMessage(),
+                    "time" => time(),
+                ];
+                update_option(self::CACHE_STATUS_OPTION, $result);
+                return $result;
+            }
+        }
+
         $builder = new Naano_Prompt_Builder();
+        if (is_array($artifact_refs) && !empty($artifact_refs)) {
+            $builder->set_artifact_skill_refs($artifact_refs);
+        }
         $parts = Naano_Job_Runner::get_system_prompt_parts($builder);
         $static = (string) ($parts["static"] ?? "");
         if (trim($static) === "") {
@@ -1444,6 +1909,13 @@ class Naano_Skills_Manager
                 number_format_i18n((int) ($stats["compiled_chars"] ?? 0)),
                 number_format_i18n((int) ($stats["tokens_estimate"] ?? 0)),
             );
+            if (!empty($stats["full_text_chars"])) {
+                $stat_parts[] = sprintf(
+                    __("full prompt: %s chars (~%s tokens)", "naano-ai-website-builder"),
+                    number_format_i18n((int) $stats["full_text_chars"]),
+                    number_format_i18n((int) ($stats["full_tokens_estimate"] ?? 0)),
+                );
+            }
             $stat_parts[] = sprintf(
                 __("references: %d", "naano-ai-website-builder"),
                 (int) ($stats["references"] ?? 0),
@@ -1460,6 +1932,43 @@ class Naano_Skills_Manager
             foreach ($warnings as $warning) {
                 $out .= '<div class="description" style="margin-top:4px;color:#946200;">⚠ ' . esc_html((string) $warning) . '</div>';
             }
+            $artifacts = is_array($skill["artifacts"] ?? null) ? $skill["artifacts"] : [];
+            foreach ($artifacts as $artifact_provider => $artifact) {
+                if (!is_array($artifact)) {
+                    continue;
+                }
+                $provider_label = self::provider_label((string) $artifact_provider);
+                if (($artifact["status"] ?? "") === "ready") {
+                    $out .=
+                        '<div class="description" style="margin-top:4px;color:#166534;">✓ ' .
+                        esc_html($provider_label) .
+                        ' artifact: ' .
+                        esc_html((string) ($artifact["skill_id"] ?? "")) .
+                        ' · version ' .
+                        esc_html((string) ($artifact["version"] ?? "latest")) .
+                        '</div>';
+                } else {
+                    $out .=
+                        '<div class="description" style="margin-top:4px;color:#b91c1c;">⚠ ' .
+                        esc_html($provider_label) .
+                        ' artifact error: ' .
+                        esc_html((string) ($artifact["error"] ?? "")) .
+                        '</div>';
+                }
+            }
+            if (empty($artifacts) && $enabled) {
+                $current_provider = strtolower((string) get_option("naano_provider", "claude"));
+                $is_native = class_exists("Naano_Skill_Artifacts") &&
+                    Naano_Skill_Artifacts::supported_provider($current_provider);
+                $out .=
+                    '<div class="description" style="margin-top:4px;">Provider artifact (' .
+                    esc_html(self::provider_label($current_provider)) .
+                    '): not uploaded yet' .
+                    ($is_native
+                        ? ' — uploaded automatically at generation; generation is blocked if it fails.'
+                        : ' — hybrid fallback is used for this provider.') .
+                    '</div>';
+            }
             $out .= '</div>';
             $out .= '<div style="display:flex;gap:10px;align-items:center;flex-shrink:0;">';
             $out .= '<label style="display:flex;align-items:center;gap:4px;">';
@@ -1475,5 +1984,17 @@ class Naano_Skills_Manager
         }
         $out .= '</div>';
         return $out;
+    }
+
+    private static function provider_label(string $provider): string
+    {
+        return match (strtolower($provider)) {
+            "openai" => "OpenAI",
+            "claude" => "Anthropic",
+            "gemini" => "Gemini",
+            "kimi" => "Kimi",
+            "deepseek" => "DeepSeek",
+            default => ucfirst($provider),
+        };
     }
 }

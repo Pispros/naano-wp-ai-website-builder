@@ -66,4 +66,121 @@ class Naano_LLM_Utils {
 			'data_format' => 'body',
 		];
 	}
+
+	/**
+	 * Minimal JSON/HTTP request helper using cURL (needed for provider
+	 * endpoints that are not POST-only or that require multipart uploads).
+	 *
+	 * @param string      $method  HTTP method.
+	 * @param string      $url     Endpoint URL.
+	 * @param array       $headers Header lines.
+	 * @param string|null $body    Optional raw body.
+	 * @param int         $timeout Timeout in seconds.
+	 * @return array{code:int,body:string,json:mixed}
+	 * @throws RuntimeException On cURL failure.
+	 */
+	public static function curl_request(
+		string $method,
+		string $url,
+		array $headers = [],
+		?string $body = null,
+		int $timeout = 600
+	): array {
+		if ( ! function_exists( 'curl_init' ) ) {
+			throw new RuntimeException( 'The PHP cURL extension is required.' );
+		}
+
+		$ch = curl_init( $url );
+		if ( ! is_resource( $ch ) && ! ( $ch instanceof CurlHandle ) ) {
+			throw new RuntimeException( 'Could not initialize cURL.' );
+		}
+
+		$options = [
+			CURLOPT_RETURNTRANSFER => true,
+			CURLOPT_CUSTOMREQUEST  => strtoupper( $method ),
+			CURLOPT_TIMEOUT        => $timeout,
+			CURLOPT_CONNECTTIMEOUT => 30,
+			CURLOPT_SSL_VERIFYPEER => true,
+			CURLOPT_SSL_VERIFYHOST => 2,
+			CURLOPT_HTTPHEADER     => $headers,
+		];
+		if ( null !== $body ) {
+			$options[ CURLOPT_POSTFIELDS ] = $body;
+		}
+		curl_setopt_array( $ch, $options );
+
+		$response = curl_exec( $ch );
+		$errno    = curl_errno( $ch );
+		$error    = curl_error( $ch );
+		$code     = (int) curl_getinfo( $ch, CURLINFO_RESPONSE_CODE );
+		curl_close( $ch );
+
+		if ( false === $response || $errno ) {
+			throw new RuntimeException( 'HTTP request failed: ' . esc_html( $error ) );
+		}
+
+		$raw  = (string) $response;
+		$json = json_decode( $raw, true );
+
+		return [
+			'code' => $code,
+			'body' => $raw,
+			'json' => $json,
+		];
+	}
+
+	/**
+	 * Upload a multipart/form-data request with file parts.
+	 *
+	 * @param string $url     Endpoint URL.
+	 * @param array  $headers Header lines (Content-Type is added automatically).
+	 * @param array  $fields  Plain form fields name => value.
+	 * @param array  $files   List of ['field'=>..., 'path'=>..., 'filename'=>..., 'mime'=>...].
+	 * @param int    $timeout Timeout in seconds.
+	 * @return array{code:int,body:string,json:mixed}
+	 * @throws RuntimeException On file/read/cURL failure.
+	 */
+	public static function post_multipart(
+		string $url,
+		array $headers,
+		array $fields = [],
+		array $files = [],
+		int $timeout = 600
+	): array {
+		$boundary = 'naano-' . bin2hex( random_bytes( 16 ) );
+		$eol      = "\r\n";
+		$body     = '';
+
+		foreach ( $fields as $name => $value ) {
+			$body .= '--' . $boundary . $eol;
+			$body .= 'Content-Disposition: form-data; name="' . str_replace( '"', '', (string) $name ) . '"' . $eol . $eol;
+			$body .= (string) $value . $eol;
+		}
+
+		foreach ( $files as $file ) {
+			$path = (string) ( $file['path'] ?? '' );
+			if ( $path === '' || ! is_file( $path ) ) {
+				throw new RuntimeException( 'Skill bundle file is missing.' );
+			}
+			$contents = @file_get_contents( $path );
+			if ( ! is_string( $contents ) ) {
+				throw new RuntimeException( 'Could not read skill bundle file.' );
+			}
+			$field    = (string) ( $file['field'] ?? 'files' );
+			$filename = str_replace( '"', '', (string) ( $file['filename'] ?? basename( $path ) ) );
+			$mime     = (string) ( $file['mime'] ?? 'application/octet-stream' );
+
+			$body .= '--' . $boundary . $eol;
+			$body .= 'Content-Disposition: form-data; name="' . $field . '"; filename="' . $filename . '"' . $eol;
+			$body .= 'Content-Type: ' . $mime . $eol . $eol;
+			$body .= $contents . $eol;
+		}
+
+		$body .= '--' . $boundary . '--' . $eol;
+
+		$headers[] = 'Content-Type: multipart/form-data; boundary=' . $boundary;
+		$headers[] = 'Content-Length: ' . strlen( $body );
+
+		return self::curl_request( 'POST', $url, $headers, $body, $timeout );
+	}
 }

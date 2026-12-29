@@ -287,6 +287,14 @@ class Naano_Job_Runner
                 "file" => basename($e->getFile()),
                 "line" => $e->getLine(),
             ]);
+            // Native provider skill artifact failures are blocking by design:
+            // they must fail the job loudly on OpenAI/Anthropic instead of
+            // being treated as a skippable section (generate_site skip policy).
+            if (stripos($e->getMessage(), "skill artifact") !== false) {
+                Naano_Job_Manager::mark_error($job_id, $reason);
+                self::$expected_exit = true;
+                return;
+            }
             // Same skip policy as for shutdown kills: for generate_site we
             // try to keep the job moving instead of failing it on a single
             // bad section. For other job types, mark_error.
@@ -691,6 +699,7 @@ class Naano_Job_Runner
                 $builder->set_nav_menu($nav_menu);
             }
 
+            $artifact_refs = self::prepare_skill_artifact_refs($builder);
             $system_parts = self::get_system_prompt_parts($builder);
             $system = $system_parts["full"];
             $generate_options =
@@ -728,11 +737,13 @@ class Naano_Job_Runner
 
                 $messages = [["role" => "user", "content" => $user_message]];
                 $llm_start = microtime(true);
-                $html = $router->generate(
+                $html = self::generate_html_with_optional_skills(
+                    $router,
                     $system,
                     $messages,
                     [],
                     $generate_options,
+                    $artifact_refs,
                 );
                 Naano_Job_Manager::log($job_id, [
                     "phase" => "generate_site:section_init_done",
@@ -765,25 +776,32 @@ class Naano_Job_Runner
                     "of" => $refine_passes,
                 ]);
 
+                $refine_prompt = self::build_refinement_prompt(
+                    $section_id,
+                    $next_pass,
+                    $refine_passes,
+                );
+                if (is_array($artifact_refs) && !empty($artifact_refs)) {
+                    $refine_prompt .=
+                        "\n\n" . self::build_artifact_compliance_reminder($artifact_refs);
+                }
                 $history = [
                     ["role" => "user", "content" => $user_message],
                     ["role" => "assistant", "content" => $current_html],
                     [
                         "role" => "user",
-                        "content" => self::build_refinement_prompt(
-                            $section_id,
-                            $next_pass,
-                            $refine_passes,
-                        ),
+                        "content" => $refine_prompt,
                     ],
                 ];
 
                 $llm_start = microtime(true);
-                $refined = $router->generate(
+                $refined = self::generate_html_with_optional_skills(
+                    $router,
                     $system,
                     $history,
                     [],
                     $generate_options,
+                    $artifact_refs,
                 );
                 Naano_Job_Manager::log($job_id, [
                     "phase" => "generate_site:section_refine_done",
@@ -972,6 +990,7 @@ class Naano_Job_Runner
                 $builder->set_nav_menu(self::render_nav_menu($wp_menu_id));
             }
 
+            $artifact_refs = self::prepare_skill_artifact_refs($builder);
             $conversation = new Naano_Conversation();
             $system_parts = self::get_system_prompt_parts($builder);
             $system = $system_parts["full"];
@@ -995,11 +1014,13 @@ class Naano_Job_Runner
 
             $router = self::build_router();
             $llm_start = microtime(true);
-            $html = $router->generate(
+            $html = self::generate_html_with_optional_skills(
+                $router,
                 $system,
                 $messages,
                 $images,
                 $generate_options,
+                $artifact_refs,
             );
             Naano_Job_Manager::log($job_id, [
                 "phase" => "update_section:init_done",
@@ -1015,6 +1036,7 @@ class Naano_Job_Runner
                 "history" => $history,
                 "system" => $system,
                 "system_static" => $system_parts["static"],
+                "artifact_refs" => $artifact_refs,
             ]);
             return;
         }
@@ -1026,6 +1048,10 @@ class Naano_Job_Runner
         $history = (array) ($state["history"] ?? []);
         $system = (string) ($state["system"] ?? "");
         $system_static = (string) ($state["system_static"] ?? "");
+        $artifact_refs = is_array($state["artifact_refs"] ?? null) &&
+            !empty($state["artifact_refs"])
+            ? $state["artifact_refs"]
+            : null;
         $generate_options =
             $system_static !== "" && class_exists("Naano_Skills_Manager")
                 ? [
@@ -1043,25 +1069,32 @@ class Naano_Job_Runner
                 "of" => $refine_passes,
             ]);
 
+            $refine_prompt = self::build_refinement_prompt(
+                $section_id,
+                $next_pass,
+                $refine_passes,
+            );
+            if (is_array($artifact_refs) && !empty($artifact_refs)) {
+                $refine_prompt .=
+                    "\n\n" . self::build_artifact_compliance_reminder($artifact_refs);
+            }
             $messages = $history;
             $messages[] = ["role" => "user", "content" => $message];
             $messages[] = ["role" => "assistant", "content" => $current_html];
             $messages[] = [
                 "role" => "user",
-                "content" => self::build_refinement_prompt(
-                    $section_id,
-                    $next_pass,
-                    $refine_passes,
-                ),
+                "content" => $refine_prompt,
             ];
 
             $router = self::build_router();
             $llm_start = microtime(true);
-            $refined = $router->generate(
+            $refined = self::generate_html_with_optional_skills(
+                $router,
                 $system,
                 $messages,
                 [],
                 $generate_options,
+                $artifact_refs,
             );
             Naano_Job_Manager::log($job_id, [
                 "phase" => "update_section:refine_done",
@@ -1544,6 +1577,80 @@ class Naano_Job_Runner
         $lines[] = "</ul>";
 
         return implode("\n", $lines);
+    }
+
+    /**
+     * Resolve native provider skill artifact refs for the active provider and
+     * attach them to the prompt builder. Returns null for no active skills or
+     * hybrid providers (Gemini/Kimi/DeepSeek), in which case the legacy path is
+     * used unchanged. Throws a blocking error when native artifact upload fails.
+     *
+     * @return array<int,array<string,mixed>>|null
+     */
+    private static function prepare_skill_artifact_refs(
+        Naano_Prompt_Builder $builder,
+    ): ?array {
+        if (!class_exists("Naano_Skill_Artifacts")) {
+            return null;
+        }
+        $provider = strtolower((string) get_option("naano_provider", "claude"));
+        $refs = Naano_Skill_Artifacts::prepare_for_provider($provider);
+        if (is_array($refs) && !empty($refs)) {
+            $builder->set_artifact_skill_refs($refs);
+            return $refs;
+        }
+        return null;
+    }
+
+    /**
+     * Dispatch through the native skill artifact path only when refs exist and
+     * the adapter supports it; otherwise keep the historical generate() call.
+     */
+    private static function generate_html_with_optional_skills(
+        Naano_LLM_Router $router,
+        string $system_prompt,
+        array $messages,
+        array $images,
+        array $options,
+        ?array $artifact_refs,
+    ): string {
+        if (
+            is_array($artifact_refs) &&
+            !empty($artifact_refs) &&
+            $router->supports_skill_artifacts()
+        ) {
+            return $router->generate_with_skill_artifacts(
+                $system_prompt,
+                $messages,
+                $artifact_refs,
+                $images,
+                $options,
+            );
+        }
+        return $router->generate($system_prompt, $messages, $images, $options);
+    }
+
+    /**
+     * @param array<int,array<string,mixed>> $refs
+     */
+    private static function build_artifact_compliance_reminder(array $refs): string
+    {
+        $labels = [];
+        foreach ($refs as $ref) {
+            if (!is_array($ref) || empty($ref["skill_id"])) {
+                continue;
+            }
+            $labels[] =
+                (string) ($ref["name"] ?? "skill") .
+                " (skill_id: " .
+                (string) $ref["skill_id"] .
+                ", version: " .
+                (string) ($ref["version"] ?? "latest") .
+                ")";
+        }
+        return "SKILL ARTIFACT COMPLIANCE: You MUST re-read and apply every mandatory rule, constraint, checklist and anti-pattern from the mounted skill artifact(s): " .
+            implode(", ", $labels) .
+            ". Before returning the final HTML, verify the output against the skill. If a skill rule conflicts with generic guidance, the skill wins.";
     }
 
     /**

@@ -52,6 +52,7 @@ class Naano_Ajax_Handler
             "naano_skill_toggle",
             "naano_skill_delete",
             "naano_skill_prewarm_cache",
+            "naano_skill_sync_artifacts",
             // Site-config + permalink endpoints (v2.2.0)
             "naano_save_site_config",
             "naano_update_permalink",
@@ -1097,6 +1098,10 @@ class Naano_Ajax_Handler
         // can serve the raw HTML without any theme wrapping.
         update_post_meta($page_id, "_naano_standalone", "1");
 
+        // The published HTML replaced whatever was cached for this URL; drop
+        // the common page caches so visitors see the new content.
+        self::purge_page_caches($page_id);
+
         wp_send_json_success([
             "page_id" => $page_id,
             "edit_url" => get_edit_post_link($page_id, "raw"),
@@ -1131,10 +1136,44 @@ class Naano_Ajax_Handler
             ]);
         }
 
+        $page = get_post($page_id);
+        if (!$page || $page->post_type !== "page") {
+            wp_send_json_error([
+                "message" => __(
+                    "The selected page does not exist.",
+                    "naano-ai-website-builder",
+                ),
+            ]);
+        }
+
+        // A draft cannot be the WordPress static front page.
+        if ($page->post_status !== "publish") {
+            $updated = wp_update_post(
+                ["ID" => $page_id, "post_status" => "publish"],
+                true,
+            );
+            if (is_wp_error($updated)) {
+                wp_send_json_error([
+                    "message" => $updated->get_error_message(),
+                ]);
+            }
+        }
+
         update_option("show_on_front", "page");
         update_option("page_on_front", $page_id);
+        if ((int) get_option("page_for_posts") === $page_id) {
+            update_option("page_for_posts", 0);
+        }
 
-        wp_send_json_success();
+        // Page caches still serve the previous homepage HTML (e.g. the
+        // default "Hello world!" post) until purged, even though the
+        // options above are correct.
+        self::purge_page_caches($page_id);
+
+        wp_send_json_success([
+            "page_id" => $page_id,
+            "view_url" => get_permalink($page_id),
+        ]);
     }
 
     /**
@@ -1445,7 +1484,23 @@ class Naano_Ajax_Handler
                 ),
             ]);
         }
+        $is_homepage =
+            get_option("show_on_front") === "page" &&
+            (int) get_option("page_on_front") === $page_id;
+
         if ($slug === "") {
+            if ($is_homepage) {
+                // The static front page lives at the site root and does not
+                // need a slug; accept an empty value as a no-op success.
+                wp_send_json_success([
+                    "slug" => (string) get_post_field("post_name", $page_id),
+                    "permalink" => get_permalink($page_id),
+                    "message" => __(
+                        "Permalink updated.",
+                        "naano-ai-website-builder",
+                    ),
+                ]);
+            }
             wp_send_json_error([
                 "message" => __(
                     "Slug cannot be empty.",
@@ -1591,6 +1646,7 @@ class Naano_Ajax_Handler
                 "skills" => $result["skills"],
                 "errors" => $result["errors"],
                 "skipped" => $result["skipped"] ?? 0,
+                "artifacts" => $result["artifacts"] ?? [],
                 "html" => $result["html"] ?? "",
                 "message" => sprintf(
                     __("Skill compiled (%d).", "naano-ai-website-builder"),
@@ -1700,6 +1756,100 @@ class Naano_Ajax_Handler
             "provider" => (string) ($result["provider"] ?? ""),
             "usage" => $result["usage"] ?? [],
         ]);
+    }
+
+    /**
+     * Sync native provider skill artifacts for all active skills.
+     */
+    public static function handle_naano_skill_sync_artifacts(): void
+    {
+        check_ajax_referer("naano_builder_nonce", "nonce");
+        if (!current_user_can("manage_options")) {
+            wp_send_json_error([
+                "message" => __("Permission denied.", "naano-ai-website-builder"),
+            ]);
+        }
+
+        Naano_LLM_Utils::prepare_long_running_request();
+        $result = Naano_Skills_Manager::sync_artifacts_for_current_provider();
+        if (empty($result["success"])) {
+            wp_send_json_error([
+                "message" => (string) ($result["message"] ?? __("Skill artifact sync failed.", "naano-ai-website-builder")),
+                "html" => (string) ($result["html"] ?? ""),
+            ]);
+        }
+        wp_send_json_success([
+            "message" => (string) ($result["message"] ?? __("Skill artifacts synced.", "naano-ai-website-builder")),
+            "refs" => $result["refs"] ?? [],
+            "html" => (string) ($result["html"] ?? ""),
+        ]);
+    }
+
+    /**
+     * Best-effort purge of the common WordPress page caches after a page is
+     * published or promoted to the static front page.
+     *
+     * Page cache plugins (LiteSpeed, WP Rocket, W3TC, WP Super Cache, …)
+     * serve a cached copy of `/` before WordPress boots, so updating
+     * `show_on_front` / `page_on_front` alone can leave the old homepage
+     * visible to visitors until the cache expires. Every integration is
+     * guarded so missing plugins are safe no-ops.
+     *
+     * @param int $page_id Published / homepage page ID.
+     * @return void
+     */
+    private static function purge_page_caches(int $page_id): void
+    {
+        clean_post_cache($page_id);
+
+        $urls = array_unique([home_url("/"), get_permalink($page_id)]);
+
+        // LiteSpeed Cache.
+        foreach ($urls as $url) {
+            if ($url) {
+                do_action("litespeed_purge_url", $url);
+            }
+        }
+        do_action("litespeed_purge_all");
+
+        // WP Rocket.
+        if (function_exists("rocket_clean_domain")) {
+            rocket_clean_domain();
+        }
+        if (function_exists("rocket_clean_home")) {
+            rocket_clean_home();
+        }
+
+        // W3 Total Cache.
+        if (function_exists("w3tc_flush_all")) {
+            w3tc_flush_all();
+        }
+
+        // WP Super Cache.
+        if (function_exists("wp_cache_clear_cache")) {
+            wp_cache_clear_cache();
+        }
+
+        // SiteGround Optimizer.
+        if (function_exists("sg_cachepress_purge_cache")) {
+            sg_cachepress_purge_cache();
+        }
+
+        // Kinsta.
+        do_action("kinsta_cache_purge_all");
+
+        // WP Engine.
+        if (
+            class_exists("WpeCommon") &&
+            method_exists("WpeCommon", "purge_varnish_cache")
+        ) {
+            \WpeCommon::purge_varnish_cache();
+        }
+
+        // Pantheon.
+        if (function_exists("pantheon_clear_edge_all")) {
+            pantheon_clear_edge_all();
+        }
     }
 
     /**

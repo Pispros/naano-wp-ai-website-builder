@@ -1338,6 +1338,13 @@
         .done(function (response) {
           $("#naano-save-page-btn").prop("disabled", false);
           if (response.success) {
+            // The save endpoint returns the authoritative page ID. Use it for
+            // subsequent calls (especially set-as-homepage) so a newly created
+            // page whose local pageId was still 0/stale is handled correctly.
+            var savedPageId =
+              parseInt(response.data.page_id, 10) || NaanoBuilder.pageId;
+            NaanoBuilder.pageId = savedPageId;
+
             // Update displayed page name in builder header.
             $("#naano-current-page-name").text(response.data.title || title);
 
@@ -1356,16 +1363,26 @@
               $.post(data.ajaxUrl, {
                 action: "naano_set_homepage",
                 nonce: data.nonce,
-                page_id: NaanoBuilder.pageId,
-              }).done(function (res) {
-                if (res.success) {
-                  NaanoBuilder._toast(
-                    NaanoBuilder._i18n("set_homepage"),
-                    "success",
-                    3500,
-                  );
-                }
-              });
+                page_id: savedPageId,
+              })
+                .done(function (res) {
+                  if (res && res.success) {
+                    NaanoBuilder._toast(
+                      NaanoBuilder._i18n("set_homepage"),
+                      "success",
+                      3500,
+                    );
+                  } else {
+                    NaanoBuilder._toast(
+                      (res && res.data && res.data.message) ||
+                        data.strings.error_generic,
+                      "error",
+                    );
+                  }
+                })
+                .fail(function () {
+                  NaanoBuilder._toast(data.strings.error_generic, "error");
+                });
             }
           } else {
             NaanoBuilder._toast(

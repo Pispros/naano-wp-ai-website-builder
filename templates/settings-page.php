@@ -572,7 +572,7 @@ $naano_update_refine = get_option("naano_update_refinement_passes", 1);
 			</p>
 			<p class="description">
 				<?php esc_html_e(
-        "At upload, skills are compiled once: deterministic markdown cleanup/condensation, optional AI compression, reference outline + retrieval chunks, asset URL manifest, and validation warnings for non-standard frontmatter or missing SKILL.md. The compiled core and resource index are injected into the system prompt and cached on the configured LLM provider for cheaper/faster subsequent turns. Reference excerpts are retrieved per request in the user message; assets (images, fonts) are served by URL and never inlined; script/tooling files are stored privately and never executed or sent to the LLM. Uploads are chunked so large archives work even with low server upload limits. Default limits: 64 MB archive, 128 MB uncompressed, 500 files, 25 MB per file.",
+        "At upload, skills are compiled once: deterministic markdown cleanup/condensation, optional AI compression, reference outline + retrieval chunks, asset URL manifest, and validation warnings for non-standard frontmatter or missing SKILL.md. When skills are active, their use is MANDATORY. On OpenAI and Anthropic, the skill is uploaded as a native versioned provider artifact (skill_id + version) and every generation/update/refinement request mounts and explicitly forces that artifact; if the artifact upload fails, generation is blocked with an error. On Gemini, Kimi and DeepSeek (no native skill artifact API), the hybrid fallback keeps the previous full skill injection and mandatory instructions. When no skill is active, the traditional prompt flow is used unchanged. Binary assets are served by URL; script/tooling files are reference-only and never executed. Uploads are chunked. Default limits: 64 MB archive, 128 MB uncompressed, 500 files, 25 MB per file. Provider artifact limits: OpenAI 50 MB ZIP / 500 files / 25 MB per file; Anthropic 30 MB uncompressed; max 20 skills per Anthropic request.",
         "naano-ai-website-builder",
     ); ?>
 			</p>
@@ -600,6 +600,14 @@ $naano_update_refine = get_option("naano_update_refinement_passes", 1);
 					<span id="naano-skill-progress-text"></span>
 				</span>
 			</div>
+			<div style="margin:8px 0;">
+				<button type="button" class="button" id="naano-skill-sync-btn">
+					<?php esc_html_e("Sync provider skill artifacts", "naano-ai-website-builder"); ?>
+				</button>
+				<span class="naano-loading" id="naano-skill-sync-loading" style="display:none;margin-left:8px;">
+					<span class="spinner" style="float:none;margin:0 4px 0 0;"></span>
+				</span>
+			</div>
 			<div id="naano-skill-status" style="margin:8px 0;"></div>
 
 			<div id="naano-skills-list">
@@ -612,7 +620,7 @@ $naano_update_refine = get_option("naano_update_refinement_passes", 1);
 			<h3 style="margin:0 0 6px;"><?php esc_html_e("Provider prompt cache", "naano-ai-website-builder"); ?></h3>
 			<p class="description">
 				<?php esc_html_e(
-        "The static skill prompt prefix is pre-warmed on the configured provider automatically after upload. You can re-warm it manually after toggling skills.",
+        "The static skill prompt prefix is pre-warmed on the configured provider automatically after upload. You can re-warm it manually after toggling or editing skills; changing a skill or its provider artifact invalidates the cached prefix.",
         "naano-ai-website-builder",
     ); ?>
 			</p>

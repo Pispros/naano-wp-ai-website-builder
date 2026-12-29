@@ -76,6 +76,12 @@ class Naano_Admin_Page
             0,
         );
 
+        // Self-heal the Reading settings conflict where the static front
+        // page is also selected as the posts page. WordPress then silently
+        // serves the blog posts index at `/` instead of the front page.
+        // Runs before the main query on both front-end and admin requests.
+        add_action("init", [$this, "repair_front_page_conflict"], 99);
+
         // Inject the favicon link tag into <head> on every front-end
         // request — including standalone Naano pages, where we still
         // capture wp_head() output. Hooking wp_head means anything that
@@ -1105,6 +1111,99 @@ class Naano_Admin_Page
     // -------------------------------------------------------------------------
 
     /**
+     * Clear the `page_for_posts` option when it points at the same page as
+     * the static front page (`page_on_front`).
+     *
+     * WordPress allows picking the same page for both in Settings → Reading
+     * (it only prints a warning). When that happens WP_Query discards the
+     * static front page and serves the blog posts index at `/` (e.g. the
+     * default "Hello world!" post), while Reading settings and the Naano
+     * Pages list still report the page as the homepage. Clearing the
+     * conflicting option restores the static front page on the next request.
+     *
+     * Scoped to Naano pages so unrelated site configuration is left alone.
+     *
+     * @return void
+     */
+    public function repair_front_page_conflict(): void
+    {
+        if (get_option("show_on_front") !== "page") {
+            return;
+        }
+
+        $front_id = (int) get_option("page_on_front");
+        $posts_id = (int) get_option("page_for_posts");
+        if ($front_id <= 0 || $posts_id <= 0 || $front_id !== $posts_id) {
+            return;
+        }
+
+        $is_naano =
+            get_post_meta($front_id, "_naano_standalone", true) ||
+            get_post_meta($front_id, "_naano_page_html", true) ||
+            get_post_meta($front_id, "_naano_sections", true);
+        if (!$is_naano) {
+            return;
+        }
+
+        update_option("page_for_posts", 0);
+    }
+
+    /**
+     * Whether the current front-end request targets the site root (home URL
+     * path) with a "home-like" query — no search, archive or explicit
+     * post/page target.
+     *
+     * Mirrors WordPress's own static-front-page condition: the main query
+     * must be empty or only contain pagination/preview vars.
+     *
+     * @return bool
+     */
+    private function is_site_root_request(): bool
+    {
+        if (
+            is_admin() ||
+            wp_doing_ajax() ||
+            (function_exists("wp_doing_cron") && wp_doing_cron())
+        ) {
+            return false;
+        }
+
+        // Read-only request URI check used to detect the site root.
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+        $request_uri = isset($_SERVER["REQUEST_URI"])
+            ? wp_unslash($_SERVER["REQUEST_URI"])
+            : "";
+        $request_path = (string) wp_parse_url($request_uri, PHP_URL_PATH);
+        $home_path = (string) wp_parse_url(home_url("/"), PHP_URL_PATH);
+        if ($request_path === "") {
+            $request_path = "/";
+        }
+        if ($home_path === "") {
+            $home_path = "/";
+        }
+        if (untrailingslashit($request_path) !== untrailingslashit($home_path)) {
+            return false;
+        }
+
+        global $wp_query;
+        $query =
+            isset($wp_query->query) && is_array($wp_query->query)
+                ? $wp_query->query
+                : [];
+        if (empty($query)) {
+            return true;
+        }
+
+        // Only pagination / preview vars are allowed on a front-page request.
+        return !array_diff(array_keys($query), [
+            "preview",
+            "page",
+            "paged",
+            "cpage",
+        ]);
+    }
+
+    /**
      * Intercept standalone Naano pages (tagged with _naano_standalone meta)
      * and output the assembled HTML directly, bypassing the WordPress theme.
      *
@@ -1112,18 +1211,59 @@ class Naano_Admin_Page
      */
     public function maybe_render_standalone_page(): void
     {
-        if (!is_singular("page")) {
+        $page_id = 0;
+
+        // Static front pages are pages too; accept is_front_page() as a
+        // fallback because some WordPress queries/conditional wrappers do
+        // not expose is_singular('page') reliably on the front page.
+        if (is_singular("page") || is_front_page()) {
+            $page_id = (int) get_queried_object_id();
+            if (!$page_id && is_front_page()) {
+                $page_id = (int) get_option("page_on_front");
+            }
+        }
+
+        // Site-root fallback: if WordPress did not resolve `/` to the
+        // configured static front page (another plugin altered the main
+        // query, or page_for_posts pointed at the same page and demoted
+        // `/` to the posts index), still serve the Naano front page.
+        if (!$page_id && $this->is_site_root_request()) {
+            if (get_option("show_on_front") === "page") {
+                $page_id = (int) get_option("page_on_front");
+            }
+        }
+
+        if (!$page_id) {
             return;
         }
 
-        $page_id = get_queried_object_id();
-        if (!$page_id || !get_post_meta($page_id, "_naano_standalone", true)) {
+        // A Naano page is flagged with _naano_standalone; also accept the
+        // presence of assembled HTML so pages published by older versions
+        // (or partially saved pages) are still served.
+        $is_naano_page =
+            get_post_meta($page_id, "_naano_standalone", true) ||
+            get_post_meta($page_id, "_naano_page_html", true) ||
+            get_post_meta($page_id, "_naano_sections", true);
+        if (!$is_naano_page) {
             return;
         }
 
         // The raw HTML is stored in _naano_page_html meta to avoid being
         // mangled by WordPress content filters on post_content.
         $html = get_post_meta($page_id, "_naano_page_html", true);
+
+        if (!$html) {
+            // Self-heal: rebuild the assembled HTML from the stored
+            // sections if the meta was never persisted.
+            $manager = new Naano_Section_Manager();
+            if (!empty($manager->get_sections($page_id))) {
+                $html = $manager->get_assembled_html($page_id);
+                if ($html) {
+                    update_post_meta($page_id, "_naano_page_html", $html);
+                    update_post_meta($page_id, "_naano_standalone", "1");
+                }
+            }
+        }
 
         if (!$html) {
             return; // Nothing to render; let WP fall through normally.

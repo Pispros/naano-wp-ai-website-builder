@@ -3,7 +3,7 @@
  * Plugin Name: Naano AI Website Builder
  * Plugin URI:  https://wordpress.org/plugins/naano-ai-website-builder/
  * Description: AI-powered section-by-section website builder using Claude, Gemini, OpenAI, Kimi, or DeepSeek. Pure PHP — no external backend needed.
- * Version:     3.0.1
+ * Version:     3.2.3
  * Author:      Naano
  * Author URI:  https://github.com/Pispros
  * License:     GPL-2.0-or-later
@@ -18,7 +18,7 @@ if (!defined("ABSPATH")) {
     exit();
 }
 
-define("NAANO_VERSION", "3.0.1");
+define("NAANO_VERSION", "3.2.3");
 define("NAANO_PLUGIN_DIR", plugin_dir_path(__FILE__));
 define("NAANO_PLUGIN_URL", plugin_dir_url(__FILE__));
 define("NAANO_PLUGIN_BASENAME", plugin_basename(__FILE__));
@@ -125,6 +125,7 @@ add_action("admin_notices", "naano_admin_notices");
  * Load all includes.
  */
 require_once NAANO_PLUGIN_DIR . "includes/interface-llm-provider.php";
+require_once NAANO_PLUGIN_DIR . "includes/interface-llm-skill-artifacts.php";
 require_once NAANO_PLUGIN_DIR . "includes/class-llm-claude.php";
 require_once NAANO_PLUGIN_DIR . "includes/class-llm-gemini.php";
 require_once NAANO_PLUGIN_DIR . "includes/class-llm-kimi.php";
@@ -134,6 +135,7 @@ require_once NAANO_PLUGIN_DIR . "includes/class-llm-router.php";
 require_once NAANO_PLUGIN_DIR . "includes/class-llm-utils.php";
 require_once NAANO_PLUGIN_DIR . "includes/class-skill-compiler.php";
 require_once NAANO_PLUGIN_DIR . "includes/class-skills-manager.php";
+require_once NAANO_PLUGIN_DIR . "includes/class-skill-artifacts.php";
 require_once NAANO_PLUGIN_DIR . "includes/class-payload-compressor.php";
 require_once NAANO_PLUGIN_DIR . "includes/class-html-sanitizer.php";
 require_once NAANO_PLUGIN_DIR . "includes/class-prompt-builder.php";

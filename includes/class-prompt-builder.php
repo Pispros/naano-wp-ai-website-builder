@@ -29,6 +29,9 @@ class Naano_Prompt_Builder
     /** @var array<array{title:string,url:string}> Other pages in this site. */
     private array $site_pages = [];
 
+    /** @var array<int,array{name:string,skill_id:string,version:string,provider?:string,local_id?:string}> Native provider skill artifact refs (empty = legacy mode). */
+    private array $artifact_skill_refs = [];
+
     /** @var string Base system prompt template. */
     private string $base_system_prompt = 
         "You are an elite UI/UX designer, award-winning digital art director, and senior front-end engineer.\n" .
@@ -472,6 +475,23 @@ class Naano_Prompt_Builder
     }
 
     /**
+     * Enable the native provider skill-artifact prompt mode. When non-empty,
+     * the full skill text is no longer injected; instead the system prompt and
+     * every user message force explicit use of the mounted artifacts.
+     *
+     * @param array<int,array{name:string,skill_id:string,version:string}> $refs
+     * @return static
+     */
+    public function set_artifact_skill_refs(array $refs): static
+    {
+        $this->artifact_skill_refs = array_values(array_filter(
+            $refs,
+            static fn($ref) => is_array($ref) && !empty($ref["skill_id"]),
+        ));
+        return $this;
+    }
+
+    /**
      * Set URL references to include in the prompt.
      *
      * @param array $references Array of reference data.
@@ -550,6 +570,9 @@ class Naano_Prompt_Builder
      */
     private function build_skills_block(): string
     {
+        if (!empty($this->artifact_skill_refs)) {
+            return $this->build_artifact_skill_block();
+        }
         if (!class_exists("Naano_Skills_Manager")) {
             return "";
         }
@@ -557,14 +580,103 @@ class Naano_Prompt_Builder
     }
 
     /**
+     * System prompt block for native provider skill artifacts (mandatory).
+     */
+    private function build_artifact_skill_block(): string
+    {
+        if (empty($this->artifact_skill_refs)) {
+            return "";
+        }
+        $lines = [
+            "════════════════════════════════",
+            "SKILL ARTIFACTS — MANDATORY",
+            "════════════════════════════════",
+            "",
+            "ACTIVE SKILL ARTIFACTS ARE MANDATORY. You MUST use EVERY skill artifact mounted for this request. " .
+                "For each skill below, you MUST read its mounted skill files (SKILL.md and every referenced file needed) " .
+                "BEFORE writing ANY HTML, then apply ALL of its rules, constraints, checklists, workflows, anti-patterns and design principles. " .
+                "Do NOT ignore the skill, skip files, partially apply it, summarize it away, or replace it with generic patterns. " .
+                "If a skill rule conflicts with generic guidance in this prompt, THE SKILL WINS. " .
+                "Only explicit user instructions about content or language may override where they conflict.",
+            "",
+            "Active skill artifacts (provider-mounted):",
+        ];
+        foreach ($this->artifact_skill_refs as $ref) {
+            $lines[] =
+                '- Skill "' .
+                (string) ($ref["name"] ?? "skill") .
+                '" — skill_id "' .
+                (string) ($ref["skill_id"] ?? "") .
+                '" — version "' .
+                (string) ($ref["version"] ?? "latest") .
+                '"';
+        }
+        return implode("\n", $lines);
+    }
+
+    /**
+     * User-message enforcement block for native provider skill artifacts.
+     */
+    private function build_artifact_enforcement_block(): string
+    {
+        $lines = [
+            "════════════════════════════════",
+            "MANDATORY SKILL ARTIFACT ENFORCEMENT",
+            "════════════════════════════════",
+            "",
+            "Active skill artifacts are mounted for this request and MUST be used:",
+        ];
+        foreach ($this->artifact_skill_refs as $ref) {
+            $lines[] =
+                '- Skill "' .
+                (string) ($ref["name"] ?? "skill") .
+                '" (skill_id: "' .
+                (string) ($ref["skill_id"] ?? "") .
+                '", version: "' .
+                (string) ($ref["version"] ?? "latest") .
+                '")';
+        }
+        $lines[] = "";
+        $lines[] =
+            "YOU MUST use every mounted skill artifact for this task. Before generating HTML, read the mounted skill instructions " .
+            "and every referenced file required by the skill, then apply ALL rules, constraints, checklists, workflows, anti-patterns " .
+            "and design principles. Do NOT produce generic output that ignores the skill. " .
+            "If a skill rule conflicts with generic guidance, the skill wins. " .
+            "Only explicit user instructions about content or language may override where they conflict.";
+        return implode("\n", $lines);
+    }
+
+    /**
      * Build per-request reference excerpts from active skills.
      */
     private function build_skill_retrieval_block(string $query): string
     {
+        if (!empty($this->artifact_skill_refs)) {
+            return $this->build_artifact_enforcement_block();
+        }
         if (!class_exists("Naano_Skills_Manager")) {
             return "";
         }
-        return (string) Naano_Skills_Manager::get_retrieval_context($query);
+        if (!Naano_Skills_Manager::has_enabled_skills()) {
+            return "";
+        }
+
+        $enforcement =
+            "════════════════════════════════\n" .
+            "MANDATORY SKILL ENFORCEMENT\n" .
+            "════════════════════════════════\n" .
+            "\n" .
+            "Active skills are loaded in the system prompt. You MUST use them for this task — " .
+            "apply their rules, constraints, checklists, workflows, anti-patterns and design principles. " .
+            "Do not produce generic output that ignores the skills. " .
+            "If a skill rule conflicts with generic guidance, follow the skill. " .
+            "Only explicit user instructions about content or language may override where they conflict.\n";
+
+        $context = (string) Naano_Skills_Manager::get_retrieval_context($query);
+        if (trim($context) !== "") {
+            return $enforcement . "\n" . $context;
+        }
+        return $enforcement;
     }
 
     /**

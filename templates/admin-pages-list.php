@@ -251,6 +251,9 @@ wp_enqueue_script(
          );
          $naano_slug = $page->post_name ?: "";
          $naano_home = trailingslashit(home_url("/"));
+         $naano_is_homepage =
+             get_option("show_on_front") === "page" &&
+             (int) get_option("page_on_front") === (int) $page->ID;
          ?>
 					<tr data-page-id="<?php echo esc_attr($page->ID); ?>">
 						<td class="column-title column-primary">
@@ -284,6 +287,11 @@ wp_enqueue_script(
 						     final URL shape while editing just the slug part. -->
 						<td class="naano-perma-cell">
 							<div class="naano-perma-wrap" data-page-id="<?php echo esc_attr($page->ID); ?>">
+							<?php if ($naano_is_homepage): ?>
+								<span class="naano-perma-prefix"><?php echo esc_html(
+            $naano_home,
+        ); ?></span><span class="naano-perma-home" style="font-weight:600;" title="<?php esc_attr_e("Homepage", "naano-ai-website-builder"); ?>"><?php esc_html_e("Homepage", "naano-ai-website-builder"); ?></span>
+							<?php else: ?>
 								<span class="naano-perma-prefix"><?php echo esc_html(
             $naano_home,
         ); ?></span><input
@@ -296,6 +304,7 @@ wp_enqueue_script(
 									<?php esc_html_e("Save", "naano-ai-website-builder"); ?>
 								</button>
 								<span class="naano-perma-msg" style="margin-left:6px;font-size:11px;"></span>
+							<?php endif; ?>
 							</div>
 						</td>
 						<!-- Language column -->

@@ -96,6 +96,89 @@ class Naano_LLM_Router
         return $this->adapter->prewarm_prompt($system_prompt, $options);
     }
 
+    /**
+     * Whether the active provider adapter supports native skill artifacts.
+     */
+    public function supports_skill_artifacts(): bool
+    {
+        return $this->adapter instanceof Naano_LLM_Skill_Artifacts_Interface &&
+            $this->adapter->supports_skill_artifacts();
+    }
+
+    /**
+     * Upload a canonical skill bundle to the provider and return its artifact
+     * reference (skill_id + version).
+     *
+     * @return array{skill_id:string,version:string}
+     * @throws RuntimeException When unsupported or upload fails.
+     */
+    public function upload_skill_artifact(
+        string $zip_path,
+        string $filename,
+        string $slug = "",
+    ): array {
+        if (!$this->adapter instanceof Naano_LLM_Skill_Artifacts_Interface) {
+            throw new RuntimeException(
+                "The configured provider does not support skill artifacts.",
+            );
+        }
+        return $this->adapter->upload_skill_artifact(
+            $zip_path,
+            $filename,
+            $slug,
+        );
+    }
+
+    /**
+     * Best-effort deletion of a provider-side skill artifact.
+     *
+     * @return array{success:bool,message:string}
+     */
+    public function delete_skill_artifact(string $skill_id): array
+    {
+        if (!$this->adapter instanceof Naano_LLM_Skill_Artifacts_Interface) {
+            return [
+                "success" => false,
+                "message" => "Provider does not support skill artifacts.",
+            ];
+        }
+        return $this->adapter->delete_skill_artifact($skill_id);
+    }
+
+    /**
+     * Generate HTML using mounted native provider skill artifacts, then
+     * sanitize the result exactly like generate().
+     *
+     * @param string $system_prompt System/developer prompt.
+     * @param array  $messages      Conversation history.
+     * @param array  $skill_refs    Provider skill artifact refs.
+     * @param array  $images        Optional image data arrays.
+     * @param array  $options       Optional request options.
+     * @return string Sanitized HTML.
+     * @throws RuntimeException On unsupported provider or API failure.
+     */
+    public function generate_with_skill_artifacts(
+        string $system_prompt,
+        array $messages,
+        array $skill_refs,
+        array $images = [],
+        array $options = [],
+    ): string {
+        if (!$this->adapter instanceof Naano_LLM_Skill_Artifacts_Interface) {
+            throw new RuntimeException(
+                "The configured provider does not support skill artifacts.",
+            );
+        }
+        $raw = $this->adapter->send_with_skill_artifacts(
+            $system_prompt,
+            $messages,
+            $skill_refs,
+            $images,
+            $options,
+        );
+        return Naano_HTML_Sanitizer::clean($raw);
+    }
+
     // -------------------------------------------------------------------------
     // Private helpers
     // -------------------------------------------------------------------------

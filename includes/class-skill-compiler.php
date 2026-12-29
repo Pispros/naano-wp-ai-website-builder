@@ -947,7 +947,7 @@ class Naano_Skill_Compiler
 
         if (!empty($scripts)) {
             $warnings[] = sprintf(
-                "%d script/tooling file(s) (%s) are stored privately and never executed or sent to the LLM; rely on the written instructions and references instead.",
+                "%d script/tooling file(s) (%s) are stored privately and never executed; in full-injection mode they are included as reference-only text and must not be run.",
                 count($scripts),
                 size_format(max(1, $script_bytes)),
             );
