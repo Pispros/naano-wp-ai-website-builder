@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.2.8] - 2026-12-28
+
+### Fixed
+
+- **Sanitizer mangled inline JavaScript** — `Naano_HTML_Sanitizer::clean()` applied the `on*=` attribute-stripping regex to the whole document, including `<script>` bodies: JS like `const onClick = ...`, `var onlyOne = ...` or `onToggle =` was truncated, breaking generated mobile/tablet navigation toggles. Inline `<script>` blocks are now protected during the attribute/URL regex passes and restored verbatim before DOM repair.
+
+### Changed
+
+- Version 3.2.8; docs/README/readme/changelog synchronized.
+
+---
+
 ## [3.2.7] - 2026-12-28
 
 ### Fixed

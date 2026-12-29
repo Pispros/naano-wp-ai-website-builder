@@ -149,6 +149,10 @@ No data is sent to any of these services without an explicit user action (clicki
 
 == Changelog ==
 
+= 3.2.8 =
+* Fixed: the HTML sanitizer no longer mangles inline JavaScript — the `on*=` attribute-stripping regex was also matching `<script>` bodies (`const onClick = ...`, `var onlyOne = ...`), truncating generated mobile/tablet navigation toggles; inline scripts are now protected during the regex passes and restored verbatim.
+* Changed: version 3.2.8; docs/README/readme/changelog synchronized.
+
 = 3.2.7 =
 * Fixed: the LLM no longer refuses to generate the header mobile/tablet navigation JavaScript — the design rules appended `- No JavaScript` to every prompt, overriding the JavaScript policy. Essential interactions are allowed again and a working vanilla JS toggle is REQUIRED for header/navigation sections with a hamburger or mobile/tablet menu (single scoped `<script>` inside the section, before the END marker).
 * Fixed: payload compression preserved `<script>` bodies verbatim (whitespace collapsing could break `//` comments, template literals and ASI in edited sections).

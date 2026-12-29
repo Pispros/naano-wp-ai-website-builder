@@ -68,6 +68,25 @@ class Naano_HTML_Sanitizer {
 			$html
 		) ?? $html;
 
+		// 3b. Protect inline <script> bodies while the markup-only regex
+		// passes below run. Those patterns are meant for HTML attributes,
+		// but applied to the whole document they also match JavaScript code
+		// such as `const onClick = ...`, `var onlyOne = ...` or `onToggle =`
+		// (the `on*=` pattern), silently stripping chunks of the generated
+		// script and breaking mobile-nav toggles and other interactions.
+		// Scripts are restored verbatim before the DOMDocument pass (which
+		// already protects them on its own).
+		$inline_scripts = array();
+		$html           = preg_replace_callback(
+			'/<script\b[^>]*>[\s\S]*?<\/script>/i',
+			static function ( $m ) use ( &$inline_scripts ) {
+				$key                    = '__NAANO_INLINE_SCRIPT_' . count( $inline_scripts ) . '__';
+				$inline_scripts[ $key ] = $m[0];
+				return $key;
+			},
+			$html
+		) ?? $html;
+
 		// 4. Remove on* event attributes. We keep this even though inline
 		// scripts are now allowed: AI-generated code should attach events
 		// via addEventListener inside its <script> block, not via inline
@@ -78,6 +97,15 @@ class Naano_HTML_Sanitizer {
 
 		// 5. Remove javascript: from href/src/action attributes.
 		$html = preg_replace( '/(\b(?:href|src|action)\s*=\s*["\'])javascript:[^"\']*(["\'])/i', '$1#$2', $html ) ?? $html;
+
+		// Restore the protected inline scripts untouched before DOM repair.
+		if ( ! empty( $inline_scripts ) ) {
+			$html = str_replace(
+				array_keys( $inline_scripts ),
+				array_values( $inline_scripts ),
+				$html
+			);
+		}
 
 		// 6. Fix DOM with DOMDocument (only if the dom extension is available).
 		if ( extension_loaded( 'dom' ) ) {
