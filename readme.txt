@@ -149,6 +149,10 @@ No data is sent to any of these services without an explicit user action (clicki
 
 == Changelog ==
 
+= 3.2.9 =
+* Fixed: published header/mobile JS was disabled by baked-in runtime attributes — publishing serialized the live preview DOM for every section, capturing script-added attributes like `data-menu-bound="true"`; the published script then saw the guard and skipped binding its listeners. The snapshot now only serializes manually edited sections, runtime “guard” attributes are stripped client-side and by the server sanitizer (previously polluted sections self-heal on next Save changes/Publish), and prompts forbid persisting guard state as DOM attributes.
+* Changed: version 3.2.9; docs/README/readme/changelog synchronized.
+
 = 3.2.8 =
 * Fixed: the HTML sanitizer no longer mangles inline JavaScript — the `on*=` attribute-stripping regex was also matching `<script>` bodies (`const onClick = ...`, `var onlyOne = ...`), truncating generated mobile/tablet navigation toggles; inline scripts are now protected during the regex passes and restored verbatim.
 * Changed: version 3.2.8; docs/README/readme/changelog synchronized.

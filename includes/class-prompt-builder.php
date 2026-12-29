@@ -261,6 +261,11 @@ class Naano_Prompt_Builder
         "* use a single scoped <script> block\n" .
         "* place the <script> INSIDE the <section>, before </section>\n" .
         "  and before the END marker\n" .
+        "* NEVER persist runtime guard/state flags as DOM attributes in the\n" .
+        "  HTML (e.g. data-menu-bound=\"true\") — the editor serializes the\n" .
+        "  live DOM on save/publish, so a baked-in guard makes the script\n" .
+        "  think it already bound its listeners and bail out on the live\n" .
+        "  page; use a JS-only flag (el.__bound = true) or a closure instead\n" .
         "* avoid global variables\n" .
         "* avoid inline event handlers\n" .
         "* avoid unnecessary event listeners\n" .
@@ -322,6 +327,9 @@ class Naano_Prompt_Builder
         "  menu during initialization\n" .
         "* the script must be idempotent: running it twice\n" .
         "  must not leave the menu open\n" .
+        "* implement idempotence with a JS-only flag (e.g.\n" .
+        "  if(el.__menuBound)return; el.__menuBound=true;) — NEVER with\n" .
+        "  persisted DOM attributes like data-menu-bound\n" .
         "\n" .
         "Verification checklist (apply mentally before output):\n" .
         "\n" .

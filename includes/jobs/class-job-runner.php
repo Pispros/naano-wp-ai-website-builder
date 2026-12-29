@@ -1457,6 +1457,7 @@ class Naano_Job_Runner
             "- No code fences\n" .
             "- JavaScript is allowed ONLY for the essential interactions listed in the JAVASCRIPT POLICY above (header/navigation mobile & tablet menu toggle, accordions, tabs, dropdown menus, modals, explicitly requested interactions)\n" .
             "- REQUIRED EXCEPTION: any header/navigation section with a hamburger or mobile/tablet menu MUST include a working vanilla JavaScript open/close toggle in one scoped <script> block placed INSIDE the <section> before </section> and before the END marker — never omit it and never replace it with a CSS-only hack\n" .
+            "- NEVER store runtime guard/state flags as DOM attributes in the markup (e.g. data-menu-bound=\"true\") — the saved/published HTML is serialized from the live preview DOM, so a baked-in guard attribute makes the script think it already bound its listeners and bail out on the live page; use a JS-only flag (el.__bound = true) or a closure instead\n" .
             "- No React/Vue/Angular syntax\n" .
             "- No inline styles\n" .
             "- No external libraries\n" .

@@ -95,6 +95,18 @@ class Naano_HTML_Sanitizer {
 		// in an otherwise-innocent-looking element attribute.
 		$html = preg_replace( '/\s+on\w+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html ) ?? $html;
 
+		// 4b. Strip runtime-only "guard" attributes injected by generated
+		// scripts at init (e.g. data-menu-bound="true"). Live-DOM runtime
+		// state can leak into saved/published HTML; a baked-in guard makes the
+		// script think it already bound its listeners and bail out on the
+		// published page. Scripts are still protected above, so this only
+		// touches markup.
+		$html = preg_replace(
+			'/\s+data-[a-z0-9-]*(?:bound|initialized|initialised|ready|enhanced|processed|mounted|setup|init)\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i',
+			'',
+			$html
+		) ?? $html;
+
 		// 5. Remove javascript: from href/src/action attributes.
 		$html = preg_replace( '/(\b(?:href|src|action)\s*=\s*["\'])javascript:[^"\']*(["\'])/i', '$1#$2', $html ) ?? $html;
 

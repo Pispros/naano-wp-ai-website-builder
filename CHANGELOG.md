@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.2.9] - 2026-12-28
+
+### Fixed
+
+- **Published header/mobile JS disabled by baked-in runtime attributes** — Publishing/saving serialized the preview's live DOM for every section, capturing runtime mutations made by inline section scripts (e.g. `data-menu-bound="true"` set by the generated mobile-menu script at init). On the published page the script saw that attribute and exited without binding its listeners. The snapshot now only serializes sections the user actually edited; untouched sections keep their clean AI/DB HTML. Runtime “guard” attributes (`data-*-bound`, `-init`, `-initialized`, `-ready`, …) are also stripped from serialized HTML client-side and by the server sanitizer, so previously polluted stored sections self-heal on the next Save changes / Publish.
+- **Prompt hardened** — generation prompts now forbid persisting runtime/guard state as DOM attributes (use JS-only flags or closures instead).
+
+### Changed
+
+- Version 3.2.9; docs/README/readme/changelog synchronized.
+
+---
+
 ## [3.2.8] - 2026-12-28
 
 ### Fixed

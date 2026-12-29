@@ -3332,6 +3332,16 @@
         "      if(node.hasAttribute('contenteditable'))node.removeAttribute('contenteditable');",
         "      if(node.hasAttribute('data-naano-el'))node.removeAttribute('data-naano-el');",
         "    }",
+        // Strip runtime "guard" attributes added by the section's own inline
+        // scripts at init (e.g. data-menu-bound="true"). Persisting them in the
+        // section HTML makes the script think it already bound its listeners
+        // and bail out on the published page.
+        "    if(node.attributes){",
+        "      for(var ai=node.attributes.length-1;ai>=0;ai--){",
+        "        var an=node.attributes[ai].name;",
+        "        if(/^data-[a-z0-9-]*(?:bound|initialized|initialised|ready|enhanced|processed|mounted|setup|init)$/i.test(an))node.removeAttribute(an);",
+        "      }",
+        "    }",
         "    var cls=node.className;",
         "    if(typeof cls==='string'&&cls){",
         "      var keep=cls.split(/\\s+/).filter(function(c){",
@@ -3889,7 +3899,19 @@
         // did not fire an input event yet) is mirrored into sectionsData
         // before the parent builds its payload.
         '  if(m.type==="naano-request-sections-snapshot"){',
-        '    document.querySelectorAll("[data-section]").forEach(function(sec){postSectionHtml(sec);});',
+        // Snapshot only the sections explicitly requested (the dirty/manually
+        // edited ones). Serializing untouched sections from the live DOM would
+        // bake script runtime mutations (e.g. data-menu-bound="true") into the
+        // saved/published HTML.
+        "    var snapIds=Array.isArray(m.sectionIds)?m.sectionIds:null;",
+        "    if(snapIds){",
+        "      snapIds.forEach(function(id){",
+        "        var snapSec=document.querySelector('[data-section=\"'+id+'\"]');",
+        "        if(snapSec)postSectionHtml(snapSec);",
+        "      });",
+        "    }else{",
+        '      document.querySelectorAll("[data-section]").forEach(function(sec){postSectionHtml(sec);});',
+        "    }",
         '    window.parent.postMessage({type:"naano-sections-snapshot-done"},"*");',
         "    return;",
         "  }",
@@ -4076,7 +4098,15 @@
       };
 
       window.addEventListener("message", onMessage);
-      NaanoBuilder._iframePost({ type: "naano-request-sections-snapshot" });
+      // Only serialize sections the user actually edited. Serializing the
+      // live DOM of untouched sections captures runtime mutations made by the
+      // section's own inline scripts (e.g. a mobile-menu script setting
+      // data-menu-bound="true" at init), baking them into the saved/published
+      // HTML and disabling the script on the live page.
+      NaanoBuilder._iframePost({
+        type: "naano-request-sections-snapshot",
+        sectionIds: Object.keys(NaanoBuilder._dirtySections || {}),
+      });
       setTimeout(finish, 400);
     },
 
