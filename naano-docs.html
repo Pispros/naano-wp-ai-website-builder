@@ -1127,8 +1127,8 @@
                             <polyline points="7 10 12 15 17 10" />
                             <line x1="12" y1="15" x2="12" y2="3" />
                         </svg>
-                        <span data-lang="en">Download 3.2.6</span>
-                        <span data-lang="fr">Télécharger 3.2.6</span>
+                        <span data-lang="en">Download 3.2.7</span>
+                        <span data-lang="fr">Télécharger 3.2.7</span>
                     </a>
                 </div>
             </div>
@@ -1366,7 +1366,7 @@
                 <!-- INTRODUCTION ─────────────────────────────── -->
                 <section id="introduction">
                     <div class="hero-glow"></div>
-                    <span class="eyebrow">Documentation · 3.2.6</span>
+                    <span class="eyebrow">Documentation · 3.2.7</span>
                     <h1 class="hero" data-lang="en">
                         Build complete WordPress sites,
                         <em>section by section</em>, with the LLM of your
@@ -1433,13 +1433,13 @@
                         <span class="callout__icon">i</span>
                         <div class="callout__body">
                             <p class="callout__title" data-lang="en">
-                                What's new in 3.2.6
+                                What's new in 3.2.7
                             </p>
                             <p class="callout__title" data-lang="fr">
-                                Nouveautés de la version 3.2.6
+                                Nouveautés de la version 3.2.7
                             </p>
                             <p data-lang="en">
-                                Version 3.2.6 fixes custom-HTML content without visible text (embeds, widget containers, styled empty blocks, etc.) being treated as empty and overwritten by the builder placeholder — only truly blank HTML or the explicit empty marker triggers the placeholder now, and custom-HTML sections can be opened from the section list even when they render zero-height. Version 3.2.5 fixes empty custom-HTML sections storing the preview placeholder (“Cliquez pour éditer le HTML”) as real content — the placeholder is never serialized, the HTML editor self-heals corrupted sections, and the recycle/duplicate buttons are hidden on section roots. Version 3.2.4 fixes publishing dropping manual section edits: Publish now persists the builder's current sections (in order, with their type) and Global CSS — including edits not yet pushed through “Save changes” — before assembling the published HTML, and “Save changes” now flushes a fresh preview snapshot and sends every section with its type. Version 3.2.3 fixes the homepage not showing the Naano page: if the same page is selected as both the static front page and the posts page (<code>page_on_front</code> = <code>page_for_posts</code>), WordPress silently serves the blog posts index at <code>/</code> (e.g. the default “Hello world!” post) instead of the front page — a self-heal now clears the conflicting <code>page_for_posts</code> option before the main query, <code>maybe_render_standalone_page()</code> falls back to the configured Naano static front page on a home-like site-root request, and publishing or setting the homepage now purges the common page caches (LiteSpeed, WP Rocket, W3TC, WP Super Cache, …). Version 3.2.2 removes the slug requirement for the homepage permalink in the pages list (root "/" shown; empty slug accepted for the static front page). Version 3.2.1 fixed the Set as homepage publish flow (authoritative saved page ID, static front page rendering, page validation/publication). Version 3.2.0 adds native provider skill
+                                Version 3.2.7 fixes the LLM refusing to generate the header mobile/tablet navigation JavaScript (the design rules blocked all JS) — essential interactions are allowed again and a working vanilla JS toggle is now REQUIRED for header/navigation sections with a hamburger or mobile/tablet menu, placed inside the section; payload compression also preserves scripts verbatim. Version 3.2.6 fixes custom-HTML content without visible text (embeds, widget containers, styled empty blocks, etc.) being treated as empty and overwritten by the builder placeholder — only truly blank HTML or the explicit empty marker triggers the placeholder now, and custom-HTML sections can be opened from the section list even when they render zero-height. Version 3.2.5 fixes empty custom-HTML sections storing the preview placeholder (“Cliquez pour éditer le HTML”) as real content — the placeholder is never serialized, the HTML editor self-heals corrupted sections, and the recycle/duplicate buttons are hidden on section roots. Version 3.2.4 fixes publishing dropping manual section edits: Publish now persists the builder's current sections (in order, with their type) and Global CSS — including edits not yet pushed through “Save changes” — before assembling the published HTML, and “Save changes” now flushes a fresh preview snapshot and sends every section with its type. Version 3.2.3 fixes the homepage not showing the Naano page: if the same page is selected as both the static front page and the posts page (<code>page_on_front</code> = <code>page_for_posts</code>), WordPress silently serves the blog posts index at <code>/</code> (e.g. the default “Hello world!” post) instead of the front page — a self-heal now clears the conflicting <code>page_for_posts</code> option before the main query, <code>maybe_render_standalone_page()</code> falls back to the configured Naano static front page on a home-like site-root request, and publishing or setting the homepage now purges the common page caches (LiteSpeed, WP Rocket, W3TC, WP Super Cache, …). Version 3.2.2 removes the slug requirement for the homepage permalink in the pages list (root "/" shown; empty slug accepted for the static front page). Version 3.2.1 fixed the Set as homepage publish flow (authoritative saved page ID, static front page rendering, page validation/publication). Version 3.2.0 adds native provider skill
                                 artifacts for OpenAI and Anthropic: each uploaded
                                 skill is packaged once as a canonical versioned
                                 bundle, uploaded to <code>/v1/skills</code>, and
@@ -1460,7 +1460,7 @@
                                 prompt flow is unchanged.
                             </p>
                             <p data-lang="fr">
-                                La version 3.2.6 corrige le contenu HTML custom sans texte visible (embeds, widgets, blocs stylés vides, etc.) qui était traité comme vide puis écrasé par le placeholder du builder — seuls un HTML réellement vide ou le marqueur vide explicite déclenchent désormais le placeholder, et les sections custom-HTML s'ouvrent depuis la liste des sections même si elles s'affichent en hauteur nulle. La version 3.2.5 corrige les sections custom-HTML vides qui enregistraient le placeholder d'aperçu (« Cliquez pour éditer le HTML ») comme vrai contenu — le placeholder n'est plus jamais sérialisé, l'éditeur HTML auto-répare les sections corrompues, et les boutons recycler/dupliquer sont masqués sur les racines de section. La version 3.2.4 corrige la perte des modifications de sections à la publication : Publish persiste désormais les sections courantes du builder (dans l'ordre, avec leur type) et le CSS global — y compris les modifications non encore enregistrées via « Save changes » — avant d'assembler le HTML publié, et « Save changes » envoie désormais un snapshot frais de toutes les sections avec leur type. La version 3.2.3 corrige la page d'accueil qui n'affichait pas la page Naano : si la même page est choisie comme page d'accueil statique et comme page des articles (<code>page_on_front</code> = <code>page_for_posts</code>), WordPress affiche silencieusement l'index des articles sur « / » (par ex. l'article « Hello world! ») au lieu de la page d'accueil — un self-heal efface désormais l'option <code>page_for_posts</code> en conflit avant la requête principale, <code>maybe_render_standalone_page()</code> se replie sur la page d'accueil statique Naano configurée lors d'une requête « home-like » à la racine du site, et la publication ou le réglage de la page d'accueil purge les caches de page courants (LiteSpeed, WP Rocket, W3TC, WP Super Cache, …). La version 3.2.2 supprime l'exigence de slug pour le permalien de la page d'accueil dans la liste des pages (racine « / » affichée ; slug vide accepté pour la front page statique). La version 3.2.1 corrige le flux « Set as homepage » (ID de page sauvegardé, rendu de la page d'accueil statique, validation/publication). La version 3.2.0 ajoute les artifacts natifs de
+                                La version 3.2.7 corrige le refus du LLM de générer le JavaScript du menu mobile/tablette du header (les règles de design bloquaient tout JS) — les interactions essentielles sont de nouveau autorisées et un toggle JS vanilla fonctionnel est désormais REQUIS pour les sections header/navigation avec burger ou menu mobile/tablette, placé dans la section ; la compression de payload préserve aussi les scripts tels quels. La version 3.2.6 corrige le contenu HTML custom sans texte visible (embeds, widgets, blocs stylés vides, etc.) qui était traité comme vide puis écrasé par le placeholder du builder — seuls un HTML réellement vide ou le marqueur vide explicite déclenchent désormais le placeholder, et les sections custom-HTML s'ouvrent depuis la liste des sections même si elles s'affichent en hauteur nulle. La version 3.2.5 corrige les sections custom-HTML vides qui enregistraient le placeholder d'aperçu (« Cliquez pour éditer le HTML ») comme vrai contenu — le placeholder n'est plus jamais sérialisé, l'éditeur HTML auto-répare les sections corrompues, et les boutons recycler/dupliquer sont masqués sur les racines de section. La version 3.2.4 corrige la perte des modifications de sections à la publication : Publish persiste désormais les sections courantes du builder (dans l'ordre, avec leur type) et le CSS global — y compris les modifications non encore enregistrées via « Save changes » — avant d'assembler le HTML publié, et « Save changes » envoie désormais un snapshot frais de toutes les sections avec leur type. La version 3.2.3 corrige la page d'accueil qui n'affichait pas la page Naano : si la même page est choisie comme page d'accueil statique et comme page des articles (<code>page_on_front</code> = <code>page_for_posts</code>), WordPress affiche silencieusement l'index des articles sur « / » (par ex. l'article « Hello world! ») au lieu de la page d'accueil — un self-heal efface désormais l'option <code>page_for_posts</code> en conflit avant la requête principale, <code>maybe_render_standalone_page()</code> se replie sur la page d'accueil statique Naano configurée lors d'une requête « home-like » à la racine du site, et la publication ou le réglage de la page d'accueil purge les caches de page courants (LiteSpeed, WP Rocket, W3TC, WP Super Cache, …). La version 3.2.2 supprime l'exigence de slug pour le permalien de la page d'accueil dans la liste des pages (racine « / » affichée ; slug vide accepté pour la front page statique). La version 3.2.1 corrige le flux « Set as homepage » (ID de page sauvegardé, rendu de la page d'accueil statique, validation/publication). La version 3.2.0 ajoute les artifacts natifs de
                                 skills pour OpenAI et Anthropic : chaque skill
                                 importé est empaqueté une fois en bundle canonique
                                 versionné, envoyé sur <code>/v1/skills</code>, puis
@@ -1633,7 +1633,7 @@
                                 Grab the
                                 <code>naano-ai-website-builder.zip</code> from
                                 the project's GitHub releases. Click the
-                                <strong>Download 3.2.6</strong> button in the
+                                <strong>Download 3.2.7</strong> button in the
                                 top-right of this page.
                             </p>
                         </li>
@@ -1679,7 +1679,7 @@
                                 Récupérez le fichier
                                 <code>naano-ai-website-builder.zip</code> depuis
                                 les releases GitHub du projet. Cliquez sur le
-                                <strong>Download 3.2.6</strong> en haut à droite
+                                <strong>Download 3.2.7</strong> en haut à droite
                                 de cette page.
                             </p>
                         </li>
@@ -5074,17 +5074,22 @@ add_filter( 'naano_skill_retrieval_chars', function () {
                     <h3 data-lang="fr">Assainissement HTML</h3>
                     <p data-lang="en">
                         Every LLM response passes through a sanitisation
-                        pipeline before storage:
-                        <code>&lt;script&gt;</code> tags removed,
+                        pipeline before storage: external
+                        <code>&lt;script src="…"&gt;</code> tags are removed
+                        (inline scripts are kept — they power mobile/tablet
+                        menu toggles and allowed interactions),
                         <code>on*</code> event attributes stripped,
                         <code>javascript:</code> URIs rewritten. What lands in
                         the database is provably clean.
                     </p>
                     <p data-lang="fr">
                         Chaque réponse LLM passe par un pipeline
-                        d'assainissement avant stockage : balises
-                        <code>&lt;script&gt;</code> supprimées, attributs
-                        d'événements <code>on*</code> retirés, URIs
+                        d'assainissement avant stockage : les balises
+                        <code>&lt;script src="…"&gt;</code> externes sont
+                        supprimées (les scripts inline sont conservés — ils
+                        alimentent les menus mobile/tablette et les
+                        interactions autorisées), les attributs d'événements
+                        <code>on*</code> sont retirés, les URIs
                         <code>javascript:</code> réécrits. Ce qui atterrit en
                         base de données est propre de façon prouvable.
                     </p>
@@ -5891,7 +5896,7 @@ add_filter( 'naano_skill_retrieval_chars', function () {
      FOOTER
      ───────────────────────────────────────────────── -->
         <footer class="footer">
-            Naano WP · AI Website Builder · v3.2.6 · GPL-2.0-or-later ·
+            Naano WP · AI Website Builder · v3.2.7 · GPL-2.0-or-later ·
             <a
                 href="https://github.com/Pispros/naano-wp-ai-website-builder"
                 target="_blank"

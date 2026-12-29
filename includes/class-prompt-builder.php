@@ -928,11 +928,15 @@ class Naano_Prompt_Builder
                 "Prefer semantic HTML and CSS solutions first.\n" .
                 "\n" .
                 "Do NOT generate JavaScript unless it is genuinely\n" .
-                "required for usability or accessibility.\n" .
+                "required for usability or accessibility — EXCEPT the\n" .
+                "header mobile/tablet navigation toggle, which is REQUIRED.\n" .
                 "\n" .
                 "JavaScript is allowed ONLY for essential interactions such as:\n" .
                 "\n" .
-                "* mobile navigation toggles\n" .
+                "* mobile navigation toggles — REQUIRED for any header/navigation\n" .
+                "  section with a hamburger or mobile/tablet menu: include the\n" .
+                "  working vanilla JS toggle in a single scoped <script> block\n" .
+                "  INSIDE the <section>, before </section> and before the END marker\n" .
                 "* accessible accordions\n" .
                 "* dropdown menus\n" .
                 "* tabs\n" .
@@ -1181,11 +1185,15 @@ class Naano_Prompt_Builder
                 "Prefer HTML and CSS solutions first.\n" .
                 "\n" .
                 "Do NOT generate JavaScript unless it is genuinely\n" .
-                "required for usability or accessibility.\n" .
+                "required for usability or accessibility — EXCEPT the\n" .
+                "header mobile/tablet navigation toggle, which is REQUIRED.\n" .
                 "\n" .
                 "JavaScript is allowed ONLY for essential interactions such as:\n" .
                 "\n" .
-                "* mobile navigation toggles\n" .
+                "* mobile navigation toggles — REQUIRED for any header/navigation\n" .
+                "  section with a hamburger or mobile/tablet menu: include the\n" .
+                "  working vanilla JS toggle in a single scoped <script> block\n" .
+                "  INSIDE the <section>, before </section> and before the END marker\n" .
                 "* accessible accordions\n" .
                 "* dropdown menus\n" .
                 "* tabs\n" .
@@ -1446,11 +1454,15 @@ class Naano_Prompt_Builder
                 "Prefer semantic HTML and CSS solutions first.\n" .
                 "\n" .
                 "Do NOT generate JavaScript unless it is genuinely\n" .
-                "required for usability or accessibility.\n" .
+                "required for usability or accessibility — EXCEPT the\n" .
+                "header mobile/tablet navigation toggle, which is REQUIRED.\n" .
                 "\n" .
                 "JavaScript is allowed ONLY for essential interactions such as:\n" .
                 "\n" .
-                "* mobile navigation toggles\n" .
+                "* mobile navigation toggles — REQUIRED for any header/navigation\n" .
+                "  section with a hamburger or mobile/tablet menu: include the\n" .
+                "  working vanilla JS toggle in a single scoped <script> block\n" .
+                "  INSIDE the <section>, before </section> and before the END marker\n" .
                 "* accessible accordions\n" .
                 "* dropdown menus\n" .
                 "* tabs\n" .

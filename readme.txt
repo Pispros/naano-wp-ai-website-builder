@@ -4,7 +4,7 @@ Tags: ai, website builder, claude, gemini, page builder
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 3.2.6
+Stable tag: 3.2.7
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -148,6 +148,11 @@ For each service below we list: what the service is, what data is sent, when it 
 No data is sent to any of these services without an explicit user action (clicking a builder button while a corresponding API key is configured). The plugin does not phone home, does not collect telemetry, and does not contact any Naano- or developer-controlled server.
 
 == Changelog ==
+
+= 3.2.7 =
+* Fixed: the LLM no longer refuses to generate the header mobile/tablet navigation JavaScript — the design rules appended `- No JavaScript` to every prompt, overriding the JavaScript policy. Essential interactions are allowed again and a working vanilla JS toggle is REQUIRED for header/navigation sections with a hamburger or mobile/tablet menu (single scoped `<script>` inside the section, before the END marker).
+* Fixed: payload compression preserved `<script>` bodies verbatim (whitespace collapsing could break `//` comments, template literals and ASI in edited sections).
+* Changed: version 3.2.7; docs/README/readme/changelog synchronized.
 
 = 3.2.6 =
 * Fixed: custom-HTML content was rendered as placeholder and overwritten when it contained no visible text/media (embeds, widget containers, styled empty blocks, etc.). Only truly blank HTML or the explicit empty marker now triggers the builder placeholder; any user markup is preserved and saved verbatim.

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.2.7] - 2026-12-28
+
+### Fixed
+
+- **LLM blocked from generating header mobile/tablet navigation JS** — `Naano_Job_Runner::design_rules()` appended `- No JavaScript` to every generation/update/refinement system prompt, overriding the prompt's JavaScript policy. It now allows the policy's essential interactions and explicitly REQUIRES a working vanilla JS open/close toggle for header/navigation sections with a hamburger or mobile/tablet menu.
+- **Script placement clarified** — the base output template, all user messages and the refinement checklist now require the single scoped `<script>` block INSIDE the `<section>` before `</section>` and before the END marker, so `extract_section()` never drops it.
+- **Payload compressor corrupted JS** — `Naano_Payload_Compressor::minify_html()` collapsed whitespace inside `<script>` bodies (breaking `//` comments, template literals and ASI) when building the update context; scripts are now preserved verbatim.
+
+### Changed
+
+- Version 3.2.7; docs/README/readme/changelog synchronized.
+
+---
+
 ## [3.2.6] - 2026-12-28
 
 ### Fixed
